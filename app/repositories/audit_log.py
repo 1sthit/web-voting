@@ -1,0 +1,40 @@
+"""
+Audit log repository — append-only records of sensitive actions.
+"""
+from typing import Optional, Sequence
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.audit_log import AuditLog
+
+
+async def create_audit_log(
+    session: AsyncSession,
+    *,
+    action: str,
+    actor_id: Optional[str] = None,
+    entity_type: Optional[str] = None,
+    entity_id: Optional[str] = None,
+    detail: Optional[dict] = None,
+    ip_address: Optional[str] = None,
+    user_agent: Optional[str] = None,
+) -> AuditLog:
+    log = AuditLog(
+        action=action,
+        actor_id=actor_id,
+        entity_type=entity_type,
+        entity_id=entity_id,
+        detail=detail,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+    session.add(log)
+    await session.flush()
+    return log
+
+
+async def list_audit_logs(session: AsyncSession, limit: int = 100) -> Sequence[AuditLog]:
+    stmt = select(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit)
+    result = await session.execute(stmt)
+    return result.scalars().all()

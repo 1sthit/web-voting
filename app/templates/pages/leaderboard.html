@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Papan Peringkat — Web Voting Championship{% endblock %}
+
+{% block content %}
+
+<section class="bg-navy text-white">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-14 text-center">
+    <p class="font-display uppercase tracking-widest text-brand-bright text-xs sm:text-sm mb-3">{{ event.name }}</p>
+    <h1 class="font-display font-semibold text-3xl sm:text-4xl mb-2">Papan Peringkat</h1>
+    <p class="text-white/50 text-sm">Diperbarui otomatis setelah setiap pembayaran terverifikasi</p>
+  </div>
+</section>
+
+<section class="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14"
+         x-data="scoreboard({{ leaderboard | tojson }}, { live: true, eventId: {{ event.id | tojson }} })">
+
+  <div class="flex items-center justify-end gap-1.5 text-xs text-emerald-600 mb-4">
+    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> live
+  </div>
+
+  <ul class="space-y-3">
+    <template x-for="team in teams" :key="team.id">
+      <li class="flex items-center gap-4 bg-white rounded-xl border border-gray-200 px-4 sm:px-5 py-4">
+        <span class="rank-badge w-11 h-11 text-base font-score shrink-0" :data-tier="tierAttr(team.rank)" x-text="team.rank"></span>
+
+        <div class="min-w-0 flex-1">
+          <p class="font-display font-medium text-navy truncate" x-text="team.name"></p>
+          <p class="text-xs text-gray-400 truncate" x-text="team.school"></p>
+        </div>
+
+        <span class="text-sm shrink-0" :class="team.trend === 'up' ? 'text-emerald-500' : team.trend === 'down' ? 'text-red-400' : 'text-gray-300'">
+          <span x-show="team.trend === 'up'">&#9650;</span>
+          <span x-show="team.trend === 'down'">&#9660;</span>
+          <span x-show="team.trend === 'same'">&#8212;</span>
+        </span>
+
+        <span class="font-score text-xl sm:text-2xl text-navy shrink-0 w-24 text-right"
+              :class="{ 'vote-tick': team.justUpdated }"
+              x-text="formatVotes(team.votes)"></span>
+      </li>
+    </template>
+  </ul>
+
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/leaderboard.js"></script>
+{% endblock %}

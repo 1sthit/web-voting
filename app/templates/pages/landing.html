@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Web Voting Championship — Dukung Tim Favoritmu{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<section class="bg-navy text-white">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-16 sm:pt-20 sm:pb-24 grid lg:grid-cols-2 gap-12 items-center">
+
+    <div>
+      <p class="font-display uppercase tracking-widest text-brand-bright text-xs sm:text-sm mb-4">
+        Voting Open · {{ event.name }}
+      </p>
+      <h1 class="font-display font-semibold text-4xl sm:text-5xl leading-tight mb-5">
+        Satu suara, <span class="text-brand-bright">satu transaksi</span>,<br class="hidden sm:block"> nol kecurangan.
+      </h1>
+      <p class="text-white/70 text-base sm:text-lg mb-8 max-w-md">
+        {{ event.description }}
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <a href="/events" class="px-6 py-3 rounded bg-brand hover:bg-brand-bright transition-colors font-display uppercase tracking-wide text-sm">
+          Lihat Event &amp; Vote
+        </a>
+        <a href="/leaderboard" class="px-6 py-3 rounded border border-white/20 hover:border-white/40 transition-colors font-display uppercase tracking-wide text-sm">
+          Papan Peringkat
+        </a>
+      </div>
+    </div>
+
+    <!-- Signature element: live scoreboard preview (top 3) -->
+    <div x-data="scoreboard({{ leaderboard | tojson }}, { live: false })" class="bg-navy-800 rounded-2xl border border-white/10 p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-5">
+        <p class="font-display uppercase tracking-widest text-xs text-white/40">Top 3 Sementara</p>
+        <span class="flex items-center gap-1.5 text-xs text-white/40">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> live
+        </span>
+      </div>
+      <ul class="space-y-3">
+        <template x-for="team in teams" :key="team.id">
+          <li class="flex items-center gap-3 bg-white/5 rounded-lg px-3 py-3">
+            <span class="rank-badge w-9 h-9 text-base font-score shrink-0" :data-tier="tierAttr(team.rank)" x-text="team.rank"></span>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium text-sm truncate" x-text="team.name"></p>
+              <p class="text-white/40 text-xs truncate" x-text="team.school"></p>
+            </div>
+            <span class="font-score text-lg text-white shrink-0" x-text="formatVotes(team.votes)"></span>
+          </li>
+        </template>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+  <p class="font-display uppercase tracking-widest text-brand text-xs sm:text-sm mb-2">Alurnya</p>
+  <h2 class="font-display font-semibold text-2xl sm:text-3xl text-navy mb-10">Dari pembayaran ke suara, otomatis dan transparan</h2>
+
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    {% set steps = [
+      ("01", "Pilih tim", "Cari tim atau peserta yang ingin kamu dukung di halaman event."),
+      ("02", "Pilih paket vote", "Bronze, Silver, atau Gold — makin besar paket, makin banyak suara."),
+      ("03", "Bayar via QRIS", "Scan dan bayar lewat Midtrans. Aman, cepat, dan tercatat."),
+      ("04", "Suara masuk otomatis", "Setelah pembayaran terverifikasi, suara langsung ditambahkan ke papan peringkat."),
+    ] %}
+    {% for num, title, desc in steps %}
+    <div class="bg-white rounded-xl border border-gray-200 p-5">
+      <p class="font-score text-3xl text-brand/30 mb-2">{{ num }}</p>
+      <p class="font-display font-medium text-navy mb-1.5">{{ title }}</p>
+      <p class="text-sm text-gray-500 leading-relaxed">{{ desc }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- FEATURED EVENT -->
+<section class="bg-white border-y border-gray-200">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 grid lg:grid-cols-2 gap-10 items-center">
+    <div>
+      <p class="font-display uppercase tracking-widest text-brand text-xs sm:text-sm mb-2">Event Berjalan</p>
+      <h2 class="font-display font-semibold text-2xl sm:text-3xl text-navy mb-4">{{ event.name }}</h2>
+      <p class="text-gray-500 leading-relaxed mb-6">{{ event.description }}</p>
+      <a href="/events" class="inline-block px-6 py-3 rounded bg-brand hover:bg-brand-bright text-white transition-colors font-display uppercase tracking-wide text-sm">
+        Ikut Vote Sekarang
+      </a>
+    </div>
+    <div class="grid grid-cols-3 gap-3">
+      {% for pkg in [("Bronze","Rp5.000","5"), ("Silver","Rp10.000","12"), ("Gold","Rp25.000","32")] %}
+      <div class="rounded-xl border border-gray-200 p-4 text-center">
+        <p class="rank-badge w-10 h-10 mx-auto text-sm font-score mb-3" data-tier="{{ loop.index }}">{{ loop.index }}</p>
+        <p class="font-display font-medium text-sm text-navy">{{ pkg[0] }}</p>
+        <p class="text-xs text-gray-400 mb-2">{{ pkg[1] }}</p>
+        <p class="font-score text-2xl text-brand">{{ pkg[2] }}<span class="text-xs font-body text-gray-400 ml-1">vote</span></p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/leaderboard.js"></script>
+{% endblock %}

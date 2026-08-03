@@ -1,0 +1,130 @@
+"""
+Admin API — dashboard stats, payments, audit logs, Excel export.
+Semua endpoint admin (kecuali export yang dipakai dashboard) butuh session admin.
+"""
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import Response
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db
+from app.models.payment import PaymentStatus
+from app.repositories import audit_log as audit_repo
+from app.repositories import event as event_repo
+from app.repositories import payment as payment_repo
+from app.repositories import team as team_repo
+from app.repositories import user as user_repo
+from app.repositories import vote_log as vote_log_repo
+from app.routers.deps import require_admin
+from app.schemas.common import ok
+from app.services import export_service
+
+router = APIRouter(prefix="/api/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)])
+
+
+@router.get("/dashboard")
+async def dashboard(
+    event_id: str | None = Query(default=None),
+    session: AsyncSession = Depends(get_db),
+):
+    events = await event_repo.list_events(session, limit=100)
+    if not events:
+        return ok({"events": 0, "teams": 0, "payments": 0, "votes": 0, "users": 0})
+
+    target_id = event_id or (events[0].id if events else None)
+    payments = await payment_repo.list_payments(session, event_id=target_id, limit=10000)
+    success_count = sum(1 for p in payments if p.status == PaymentStatus.SUCCESS)
+    total_amount = sum(p.amount for p in payments if p.status == PaymentStatus.SUCCESS)
+    total_votes = await vote_log_repo.get_total_votes(session, event_id=target_id)
+    users = await user_repo.list_users(session)
+
+    return ok(
+        {
+            "events": len(events),
+            "teams": len(await team_repo.list_teams(session, target_id)) if target_id else 0,
+            "payments": len(payments),
+            "successful_payments": success_count,
+            "total_amount": total_amount,
+            "votes": total_votes,
+            "users": len(users),
+            "current_event_id": target_id,
+        }
+    )
+
+
+@router.get("/payments")
+async def list_payments(
+    event_id: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    session: AsyncSession = Depends(get_db),
+):
+    status_enum = PaymentStatus(status) if status else None
+    payments = await payment_repo.list_payments(session, event_id=event_id, status=status_enum, limit=500)
+    result = []
+    for payment in payments:
+        team = await team_repo.get_team(session, payment.team_id)
+        result.append(
+            {
+                "id": payment.id,
+                "team_name": team.name if team else payment.team_id,
+                "package": f"{payment.package_label} x{payment.qty}",
+                "amount": payment.amount,
+                "votes": payment.votes,
+                "status": payment.status.value,
+                "created_at": payment.created_at.isoformat(),
+            }
+        )
+    return ok(result)
+
+
+@router.get("/audit-logs")
+async def list_audit_logs(session: AsyncSession = Depends(get_db)):
+    logs = await audit_repo.list_audit_logs(session, limit=200)
+    return ok(
+        [
+            {
+                "id": log.id,
+                "action": log.action,
+                "actor_id": log.actor_id,
+                "entity_type": log.entity_type,
+                "entity_id": log.entity_id,
+                "detail": log.detail,
+                "ip_address": log.ip_address,
+                "created_at": log.created_at.isoformat(),
+            }
+            for log in logs
+        ]
+    )
+
+
+@router.get("/exports/results")
+async def export_results(
+    event_id: str = Query(...),
+    session: AsyncSession = Depends(get_db),
+):
+    try:
+        content = await export_service.export_vote_results(session, event_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    filename = f"hasil-voting-{event_id}.xlsx"
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/exports/payments")
+async def export_payments(
+    event_id: str = Query(...),
+    status: str | None = Query(default=None),
+    session: AsyncSession = Depends(get_db),
+):
+    content = await export_service.export_payment_report(session, event_id, status=status)
+    filename = f"transaksi-{event_id}.xlsx"
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
