@@ -14,6 +14,8 @@ from app.schemas.auth import LoginRequest
 from app.utils import new_id
 
 
+from app.enums.user_role import UserRole
+
 async def authenticate(session: AsyncSession, payload: LoginRequest) -> User:
     user = await user_repo.get_by_email(session, payload.email)
     if not user or not verify_password(payload.password, user.password_hash):
@@ -40,7 +42,7 @@ async def create_user(
     email: str,
     name: str,
     password: str,
-    is_admin: bool = True,
+    role: UserRole = UserRole.ADMIN,
 ) -> User:
     existing = await user_repo.get_by_email(session, email)
     if existing:
@@ -50,7 +52,7 @@ async def create_user(
         email=email.lower(),
         name=name,
         password_hash=hash_password(password),
-        is_admin=is_admin,
+        role=role,
     )
     session.add(user)
     await session.flush()

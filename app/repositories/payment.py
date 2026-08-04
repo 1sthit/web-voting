@@ -8,11 +8,18 @@ from typing import Optional, Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.payment import Payment, PaymentStatus
+from app.models.payment import Payment
+from app.enums.payment_status import PaymentStatus
 
 
 async def get_payment(session: AsyncSession, payment_id: str) -> Optional[Payment]:
     return await session.get(Payment, payment_id)
+
+
+async def get_by_midtrans_order_id(session: AsyncSession, order_id: str) -> Optional[Payment]:
+    stmt = select(Payment).where(Payment.midtrans_order_id == order_id)
+    result = await session.execute(stmt)
+    return result.scalar_one_or_none()
 
 
 async def get_by_order_id(session: AsyncSession, order_id: str) -> Optional[Payment]:
@@ -38,6 +45,19 @@ async def list_payments(
         stmt = stmt.where(Payment.event_id == event_id)
     if status:
         stmt = stmt.where(Payment.status == status)
+    result = await session.execute(stmt)
+    return result.scalars().all()
+
+
+async def list_by_status(
+    session: AsyncSession, status: PaymentStatus, limit: int = 100
+) -> Sequence[Payment]:
+    stmt = (
+        select(Payment)
+        .where(Payment.status == status)
+        .order_by(Payment.created_at.desc())
+        .limit(limit)
+    )
     result = await session.execute(stmt)
     return result.scalars().all()
 

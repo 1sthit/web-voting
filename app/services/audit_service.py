@@ -7,6 +7,7 @@ from typing import Optional
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.enums.audit_actor import AuditActor
 from app.repositories import audit_log as audit_repo
 from app.core.security import read_session_token
 
@@ -16,7 +17,8 @@ async def record(
     *,
     action: str,
     request: Optional[Request] = None,
-    actor_id: Optional[str] = None,
+    actor_type: Optional[AuditActor] = None,
+    actor_name: Optional[str] = None,
     entity_type: Optional[str] = None,
     entity_id: Optional[str] = None,
     detail: Optional[dict] = None,
@@ -25,7 +27,7 @@ async def record(
     if request is not None:
         token = request.cookies.get("wvc_session")
         if token:
-            actor_id = actor_id or read_session_token(token)
+            actor_name = actor_name or read_session_token(token)
         ip_address = request.client.host if request.client else None
         user_agent = request.headers.get("user-agent")
     else:
@@ -35,7 +37,8 @@ async def record(
     await audit_repo.create_audit_log(
         session,
         action=action,
-        actor_id=actor_id,
+        actor_type=actor_type,
+        actor_name=actor_name,
         entity_type=entity_type,
         entity_id=entity_id,
         detail=detail,

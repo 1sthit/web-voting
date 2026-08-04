@@ -5,6 +5,8 @@ Production: PostgreSQL via asyncpg (DATABASE_URL=postgresql+asyncpg://...).
 Dev/test fallback: SQLite via aiosqlite (DATABASE_URL=sqlite+aiosqlite:///...).
 All repositories depend on app.core.database.get_db — never import the
 engine directly in business code.
+
+Schema is managed exclusively by Alembic migrations. No create_all().
 """
 from collections.abc import AsyncGenerator
 
@@ -34,11 +36,3 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
         except Exception:
             await session.rollback()
             raise
-
-
-async def create_all():
-    """Create tables (dev convenience). Production uses Alembic migrations."""
-    from app.models import team, event, vote_package, user, payment, vote_log, audit_log  # noqa: F401
-
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)

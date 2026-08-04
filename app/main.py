@@ -3,8 +3,11 @@ Web Voting Championship — application entrypoint.
 
 Semua layer aktif: PostgreSQL/SQLite (SQLAlchemy async), repository,
 service, API /api/v1, halaman SSR, Midtrans webhook, SSE leaderboard,
-rate limiter, CSRF, audit log, serta auto-seed data demo saat database
-kosong (dev).
+rate limiter, CSRF, audit log.
+
+Schema database dikelola oleh Alembic. Seeding dilakukan via CLI:
+    python -m app.seeds run demo
+    python -m app.seeds run admin
 """
 import logging
 from contextlib import asynccontextmanager
@@ -17,24 +20,21 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
-from app.core.database import create_all
-from app.middleware import (
+from app.middleware import (  # noqa: F401
     AuditMiddleware,
     CsrfMiddleware,
     RateLimitMiddleware,
     SecurityMiddleware,
 )
 from app.routers import admin, auth, events, leaderboard_stream, pages, payments
-from app.services.seeder import seed_if_empty
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+from app.middleware.logging import LoggingMiddleware
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await create_all()
-    await seed_if_empty()
     logger.info("Database ready; app %s v%s", settings.APP_NAME, settings.APP_VERSION)
     yield
 
@@ -49,12 +49,14 @@ app = FastAPI(
 # Static assets
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
-# Middleware — urutan penting: rate limit paling luar, lalu security headers,
-# lalu CSRF, lalu audit (base middleware dijalankan bertumpuk).
+# Middleware — urutan penting. Middleware yang ditambahkan terakhir akan
+# dijalankan pertama (paling luar).
+# Logging -> Rate Limit -> Security -> CSRF -> Audit -> Route
 app.add_middleware(AuditMiddleware)
 app.add_middleware(CsrfMiddleware)
 app.add_middleware(SecurityMiddleware)
 app.add_middleware(RateLimitMiddleware)
+app.add_middleware(LoggingMiddleware)
 
 # Routers
 app.include_router(admin.router)

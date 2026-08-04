@@ -4,6 +4,8 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.enums.user_role import UserRole
+
 
 class LoginRequest(BaseModel):
     email: str = Field(min_length=3, max_length=255)
@@ -16,7 +18,7 @@ class UserOut(BaseModel):
     id: str
     email: str
     name: str
-    is_admin: bool
+    role: UserRole
     last_login_at: Optional[datetime] = None
 
 

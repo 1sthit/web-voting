@@ -18,7 +18,7 @@ class TeamCreate(TeamBase):
 
 
 class TeamUpdate(TeamBase):
-    name: Optional[str] = None
+    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
     school: Optional[str] = None
     description: Optional[str] = None
     logo_url: Optional[str] = None
@@ -30,6 +30,10 @@ class TeamOut(TeamBase):
 
     id: str
     event_id: str
+    total_votes: int = 0
+    supporter_count: int = 0
+    current_rank: Optional[int] = None
+    is_active: bool = True
     created_at: datetime
     updated_at: datetime
 

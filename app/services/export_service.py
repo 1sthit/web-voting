@@ -51,7 +51,7 @@ async def export_payment_report(
     import openpyxl
     from openpyxl.styles import Font, PatternFill
 
-    from app.models.payment import PaymentStatus
+    from app.enums.payment_status import PaymentStatus
 
     status_enum = PaymentStatus(status) if status else None
     payments = await payment_repo.list_payments(session, event_id=event_id, status=status_enum, limit=5000)

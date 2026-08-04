@@ -12,7 +12,7 @@ from starlette.responses import Response
 from app.core.config import settings
 from app.core.database import async_session
 from app.repositories import audit_log as audit_repo
-from app.utils import new_id
+from app.enums.audit_actor import AuditActor
 
 _SKIP_PATHS = ("/api/v1/payments/webhook",)  # webhook dicatat oleh handler khusus
 
@@ -38,12 +38,15 @@ class AuditMiddleware(BaseHTTPMiddleware):
             actor = read_session_token(token)
 
         status = getattr(response, "status_code", 200)
+        actor_type = AuditActor.ADMIN if actor else None
         try:
             async with async_session() as session:
                 await audit_repo.create_audit_log(
                     session,
                     action=f"{method} {path}",
-                    actor_id=actor,
+                    actor_type=actor_type,
+                    actor_name=actor,
+                    request_id=None,
                     entity_type=path.split("/")[2] if len(path.split("/")) > 3 else None,
                     detail={"status_code": status},
                     ip_address=request.client.host if request.client else None,

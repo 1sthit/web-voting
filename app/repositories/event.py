@@ -6,11 +6,18 @@ from typing import Optional, Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.event import Event, EventStatus
+from app.models.event import Event
+from app.enums.event_status import EventStatus
 
 
 async def get_event(session: AsyncSession, event_id: str) -> Optional[Event]:
     return await session.get(Event, event_id)
+
+
+async def get_by_slug(session: AsyncSession, slug: str) -> Optional[Event]:
+    stmt = select(Event).where(Event.slug == slug, Event.deleted_at.is_(None))
+    result = await session.execute(stmt)
+    return result.scalar_one_or_none()
 
 
 async def get_active_event(session: AsyncSession) -> Optional[Event]:

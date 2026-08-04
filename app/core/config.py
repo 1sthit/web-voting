@@ -3,6 +3,7 @@ Application configuration.
 Loads settings from environment variables (.env).
 """
 from functools import lru_cache
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,25 +22,24 @@ class Settings(BaseSettings):
     MIDTRANS_SERVER_KEY: str = ""
     MIDTRANS_CLIENT_KEY: str = ""
     MIDTRANS_IS_PRODUCTION: bool = False
-    # URL publik webhook (ngrok/tunnel saat dev) — opsional, dipakai untuk
-    # membangun URL callback yang dikirim ke Midtrans.
     APP_BASE_URL: str = "http://localhost:8000"
 
     REDIS_URL: str = "redis://localhost:6379/0"
-
     CLOUDFLARE_API_KEY: str = ""
-
     MAX_ACTIVE_USER: int = 500
 
-    # CSRF protection for forms
     CSRF_COOKIE_NAME: str = "wvc_csrf_token"
     CSRF_SECRET_KEY: str = "change-this-super-secret-key"
 
-    # Session cookie
     SESSION_COOKIE_NAME: str = "wvc_session"
-    SESSION_MAX_AGE: int = 60 * 60 * 12  # 12 jam
+    SESSION_MAX_AGE: int = 60 * 60 * 12
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        if self.SECRET_KEY == "change-this-secret-key":
+            raise RuntimeError("SECRET_KEY must be set to a secure value in production")
 
     @property
     def is_sqlite(self) -> bool:

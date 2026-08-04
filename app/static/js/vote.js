@@ -1,133 +1,177 @@
-document.addEventListener('alpine:init', () => {
-    Alpine.data('votePage', (initialData) => ({
-        // Data from server
-        team: initialData.team,
-        event: initialData.event,
-        createPaymentUrl: initialData.createPaymentUrl,
-        paymentStatusUrl: initialData.paymentStatusUrl,
-        csrfToken: initialData.csrfToken,
+function votePage(team, event, createPaymentUrl, paymentStatusUrl, csrfToken) {
+  return {
+    // 🔥 FLATTEN biar cocok dengan HTML
+    team: team,
+    event: event,
+    payment: null,
 
-        // Component state
-        voter: { name: '', email: '' },
-        qty: 1,
-        isLoading: false,
-        error: '',
-        
-        // Modal & payment state
-        payment: null,
-        showQrModal: false,
-        showSuccessModal: false,
-        pollingInterval: null,
+    // Form
+    voter: {
+      name: '',
+      email: '',
+      phone: '',
+    },
 
-        // Computed properties
-        get totalPrice() {
-            const price = this.event.price_per_vote || 0;
-            const quantity = parseInt(this.qty) || 0;
-            const calculatedTotal = price * quantity;
-            console.log('totalPrice computed:', calculatedTotal, 'from price:', price, 'qty:', quantity);
-            return calculatedTotal;
-        },
+    qty: 1,
 
-        // Methods
-        incrementQty() {
-            console.log('incrementQty called. Current qty:', this.qty);
-            this.qty = (parseInt(this.qty) || 0) + 1;
-            console.log('New qty after increment:', this.qty);
-        },
+    // UI State
+    step: 1,
+    isLoading: false,
+    error: '',
+    phoneError: '',
 
-        decrementQty() {
-            console.log('decrementQty called. Current qty:', this.qty);
-            this.qty = Math.max(1, (parseInt(this.qty) || 1) - 1);
-            console.log('New qty after decrement:', this.qty);
-        },
+    // 🔥 Alias untuk HTML
+    showQrModal: false,
+    showSuccessModal: false,
 
-        formatCurrency(amount) {
-            if (typeof amount !== 'number') {
-                amount = 0;
-            }
-            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
-        },
+    pollInterval: null,
 
-        async createInvoice() {
-            this.isLoading = true;
-            this.error = '';
-            try {
-                const response = await fetch(this.createPaymentUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-Token': this.csrfToken
-                    },
-                    body: JSON.stringify({
-                        event_id: this.event.id,
-                        team_id: this.team.id,
-                        qty: this.qty,
-                        voter_name: this.voter.name,
-                        voter_email: this.voter.email,
-                    }),
-                });
-                const result = await response.json();
-                if (!result.success) {
-                    throw new Error(result.message || 'Gagal membuat invoice.');
-                }
-                this.payment = result.data;
-                this.showQrModal = true;
-                this.startPolling();
-            } catch (err) {
-                this.error = err.message;
-            } finally {
-                this.isLoading = false;
-            }
-        },
+    createPaymentUrl,
+    paymentStatusUrl,
+    csrfToken,
 
-        startPolling() {
-            this.pollingInterval = setInterval(async () => {
-                if (!this.payment) return;
-                const url = this.paymentStatusUrl.replace('PAYMENT_ID_PLACEHOLDER', this.payment.id);
-                const response = await fetch(url);
-                const result = await response.json();
+    // =========================
+    // INIT
+    // =========================
+    init() {
+      console.log('[OK] Alpine votePage init');
 
-                if (result.data.status === 'SUCCESS') {
-                    this.stopPolling();
-                    this.showQrModal = false;
-                    // Pass vote details to success modal
-                    this.payment.votes = result.data.votes;
-                    this.payment.team_name = this.team.name;
-                    this.showSuccessModal = true;
-                } else if (['FAILED', 'CANCELED', 'EXPIRED'].includes(result.data.status)) {
-                    this.stopPolling();
-                    this.closeModal();
-                    this.error = `Pembayaran ' + result.data.status.toLowerCase() + '. Silakan coba lagi.`;
-                }
-            }, 3000);
-        },
-
-        stopPolling() {
-            if (this.pollingInterval) {
-                clearInterval(this.pollingInterval);
-                this.pollingInterval = null;
-            }
-        },
-
-        closeModal() {
-            this.showQrModal = false;
-            this.stopPolling();
-        },
-
-        init() {
-            console.log('Alpine.js votePage component initialized with initialData:', initialData);
-            // Auto-close polling if user navigates away
-            window.addEventListener('beforeunload', () => this.stopPolling());
-
-            // Watch for qty changes to ensure it's a valid number
-            this.$watch('qty', (value) => {
-                const num = parseInt(value);
-                if (isNaN(num) || num < 1) {
-                    this.qty = 1;
-                } else {
-                    this.qty = num;
-                }
-            });
+      this.$watch('voter.phone', (value) => {
+        if (!value) {
+          this.phoneError = 'Nomor WhatsApp wajib diisi.';
+        } else if (!/^\d{9,13}$/.test(value)) {
+          this.phoneError = 'Format nomor tidak valid';
+        } else {
+          this.phoneError = '';
         }
-    }));
-});
+      });
+
+      this.$watch('qty', (value) => {
+        if (!value || value < 1) {
+          this.qty = 1;
+        }
+      });
+    },
+
+    // =========================
+    // FORMAT
+    // =========================
+    formatCurrency(amount) {
+      return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: 0,
+      }).format(amount || 0);
+    },
+
+    get totalPrice() {
+      return (this.event?.price_per_vote || 0) * (this.qty || 0);
+    },
+
+    // =========================
+    // QTY
+    // =========================
+    incrementQty() {
+      this.qty++;
+    },
+
+    decrementQty() {
+      if (this.qty > 1) this.qty--;
+    },
+
+    // =========================
+    // STEP
+    // =========================
+    nextStep() {
+      this.error = '';
+
+      if (this.phoneError || !this.voter.phone) {
+        this.error = this.phoneError || 'Nomor wajib diisi';
+        return;
+      }
+
+      this.step = 2;
+    },
+
+    // =========================
+    // CREATE INVOICE
+    // =========================
+    async createInvoice() {
+      this.error = '';
+
+      if (!this.voter.phone) {
+        this.error = 'Nomor wajib diisi';
+        return;
+      }
+
+      this.isLoading = true;
+
+      const payload = {
+        event_id: this.event?.id,
+        team_id: this.team?.id,
+        qty: this.qty,
+        voter_name: this.voter.name,
+        voter_email: this.voter.email,
+        voter_phone: `+62${this.voter.phone}`,
+      };
+
+      try {
+        const res = await fetch(this.createPaymentUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': this.csrfToken,
+          },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.message || 'Gagal');
+
+        // 🔥 SIMPAN PAYMENT
+        this.payment = data.data;
+
+        // 🔥 BUKA QR MODAL
+        this.showQrModal = true;
+
+        // polling status
+        this.startPolling();
+      } catch (e) {
+        this.error = e.message;
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
+    // =========================
+    // POLLING
+    // =========================
+    startPolling() {
+      this.pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`${this.paymentStatusUrl}/${this.payment.id}`);
+          const data = await res.json();
+
+          if (data.data.status === 'SUCCESS') {
+            clearInterval(this.pollInterval);
+
+            this.showQrModal = false;
+            this.showSuccessModal = true;
+
+            this.payment = data.data;
+          }
+        } catch (e) {
+          console.log('Polling error');
+        }
+      }, 3000);
+    },
+
+    // =========================
+    // CLOSE MODAL
+    // =========================
+    closeModal() {
+      this.showQrModal = false;
+    },
+  };
+}

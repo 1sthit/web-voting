@@ -14,7 +14,7 @@ web-voting/
 │   ├── main.py                 # Entry point: lifespan, middleware, routers, exception handlers
 │   ├── core/
 │   │   ├── config.py           # Settings (pydantic-settings), baca dari .env
-│   │   ├── database.py         # SQLAlchemy 2.0 async engine/session + create_all()
+│   │   ├── database.py         # SQLAlchemy 2.0 async engine/session (Alembic manages schema)
 │   │   └── security.py         # Argon2 hashing + signed session token
 │   ├── models/                 # ORM: Event, Team, VotePackage, Payment, VoteLog, User, AuditLog
 │   ├── repositories/           # Query DB per entity (base + event, team, payment, dll.)
@@ -104,18 +104,36 @@ Semua halaman: mobile-first, Tailwind CDN + JIT config custom (`base.html`), Alp
 
 ## 5. Data Awal (Seeder)
 
-Data demo dipindah dari `demo_data.py` (legacy, tidak dipakai) ke **`app/services/seeder.py`**.
+Seeding tidak lagi dilakukan otomatis saat startup. Gunakan CLI:
 
-Seeder dijalankan otomatis saat startup jika database kosong (`seed_if_empty()` di lifespan):
+```bash
+# Development: seed demo data + admin
+python -m app.seeds run demo
+python -m app.seeds run admin --email admin@panitia.id --password admin12345
+
+# Atau sekaligus
+python -m app.seeds run all
+
+# Production: seed admin saja
+python -m app.seeds run admin --email admin@domain-kamu.com --password <password-kuat>
+```
+
+Struktur seed:
+
+| File | Fungsi |
+|---|---|
+| `app/seeds/demo.py` | Event demo, 6 tim, 3 paket vote, system settings |
+| `app/seeds/admin.py` | Admin user (idempoten: skip jika email sudah ada) |
+| `app/seeds/run.py` | CLI entry point (`python -m app.seeds`) |
 
 | Entitas | Isi |
 |---|---|
 | Event | *Kompetisi Band Antar Sekolah 2026*, status `voting_open`, tutup 20 Agustus 2026 |
 | Tim | 6 tim (Nada Senja, Ambyar Orchestra, Ritme Malam, dll.) |
 | Paket vote | Bronze Rp5.000/5 vote, Silver Rp10.000/12 vote, Gold Rp25.000/32 vote |
-| Admin | `admin@panitia.id` / `admin12345` |
+| Admin | `admin@panitia.id` / `admin12345` (default) |
 
-Production: matikan auto-seed atau ganti kredensial admin via env.
+Production: jalankan `python -m app.seeds run admin` dengan kredensial kuat. Jangan jalankan `run demo` di production.
 
 ---
 
@@ -197,7 +215,7 @@ Semua respons API memakai envelope `{success, message, data}`.
 | `User` | `users` | Admin/panitia |
 | `AuditLog` | `audit_logs` | Jejak audit |
 
-Tabel dibuat via `create_all()` saat startup (dev). Production sebaiknya pakai Alembic migration sungguhan — file `migrations/versions/4ca30ea9f2ae_initial_schema.py` masih stub kosong.
+Tabel dibuat via Alembic migration (`9db3118321d8_refactor_database_architecture.py`). Schema adalah single source of truth; tidak ada `create_all()` di aplikasi.
 
 ---
 
@@ -231,7 +249,6 @@ Tabel dibuat via `create_all()` saat startup (dev). Production sebaiknya pakai A
 - **Turnstile CAPTCHA** — belum diintegrasikan
 - **Cloudflare** — `CLOUDFLARE_API_KEY` ada di config, belum dipakai
 - **Monitoring & deployment** — belum ada (VPS, CI/CD, logging terpusat)
-- **Alembic migration sungguhan** — masih pakai `create_all()` di dev
 - **Automated test** — folder `tests/` kosong
 - **Halaman error kustom** (404/500 desain) — API pakai JSON envelope; halaman SSR fallback ke default FastAPI
 - **Riwayat vote per user** — butuh auth publik (saat ini auth hanya admin)
@@ -280,9 +297,8 @@ Variabel `.env` penting:
 
 ## 13. Prioritas Selanjutnya
 
-1. **Isi Alembic migration** — ganti `create_all()` dengan migrasi versioned untuk production
-2. **Automated test** — minimal payment flow, webhook idempotency, vote engine, auth
+1. **Automated test** — minimal payment flow, webhook idempotency, vote engine, auth
 3. **Queue system** — enforce `MAX_ACTIVE_USER`, halaman antrian waiting
 4. **Turnstile + Cloudflare** — proteksi bot & DDoS
-5. **Deployment** — VPS, HTTPS, env production, matikan auto-seed
+5. **Deployment** — VPS, HTTPS, env production
 6. **UX polish** — halaman error kustom, favicon/OG tags, live update di `events.html`

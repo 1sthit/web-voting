@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.models.payment import PaymentStatus
+from app.enums.payment_status import PaymentStatus
 from app.repositories import payment as payment_repo
 from app.repositories import team as team_repo
 from app.schemas.common import ok

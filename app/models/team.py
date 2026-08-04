@@ -5,16 +5,20 @@ Soft-delete only; vote history must always remain intact.
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.models.mixins import SoftDeleteMixin, TimestampMixin, UUIDMixin
+from app.utils import new_id
 
 
-class Team(Base):
+class Team(TimestampMixin, SoftDeleteMixin, UUIDMixin, Base):
     __tablename__ = "teams"
 
-    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    id: Mapped[str] = mapped_column(
+        String(40), primary_key=True, default=lambda: new_id("tm")
+    )
     event_id: Mapped[str] = mapped_column(
         ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True
     )
@@ -23,13 +27,10 @@ class Team(Base):
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     logo_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=datetime.utcnow, nullable=False
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
-    )
-    deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    total_votes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    supporter_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    current_rank: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     event: Mapped["Event"] = relationship(back_populates="teams")  # noqa: F821
     payments: Mapped[list["Payment"]] = relationship(back_populates="team")  # noqa: F821

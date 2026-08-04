@@ -1,5 +1,6 @@
 """Vote package schemas."""
 from datetime import datetime
+from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -13,6 +14,10 @@ class VotePackageOut(BaseModel):
     label: str
     price: int = Field(ge=0)
     votes: int = Field(ge=0)
+    bonus_votes: int = 0
+    unit_price: Optional[int] = None
+    sort_order: int = 0
+    is_active: bool = True
     created_at: datetime
 
 

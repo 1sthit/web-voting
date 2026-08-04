@@ -9,7 +9,7 @@ from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.models.payment import PaymentStatus
+from app.enums.payment_status import PaymentStatus
 from app.repositories import audit_log as audit_repo
 from app.repositories import event as event_repo
 from app.repositories import payment as payment_repo
@@ -86,7 +86,8 @@ async def list_audit_logs(session: AsyncSession = Depends(get_db)):
             {
                 "id": log.id,
                 "action": log.action,
-                "actor_id": log.actor_id,
+                "actor_type": log.actor_type.value if log.actor_type else None,
+                "actor_name": log.actor_name,
                 "entity_type": log.entity_type,
                 "entity_id": log.entity_id,
                 "detail": log.detail,

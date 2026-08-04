@@ -1,27 +1,51 @@
 {% extends "base.html" %}
-{% block title %}Event — Web Voting Championship{% endblock %}
+{% block title %}{{ event.name if event else "Event" }} — Web Voting Championship{% endblock %}
 
 {% block content %}
 
 <section class="bg-navy text-white">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-14">
+    {% if event %}
     <p class="font-display uppercase tracking-widest text-brand-bright text-xs sm:text-sm mb-3">
       {{ event.status }}
     </p>
     <h1 class="font-display font-semibold text-3xl sm:text-4xl mb-3">{{ event.name }}</h1>
     <p class="text-white/70 max-w-2xl leading-relaxed">{{ event.description }}</p>
+    {% else %}
+    <h1 class="font-display font-semibold text-3xl sm:text-4xl mb-3">Pilih Event</h1>
+    <p class="text-white/70">Pilih event kompetisi yang ingin kamu dukung.</p>
+    {% endif %}
   </div>
 </section>
 
+<!-- Event selector (tampil jika ada lebih dari 1 event) -->
+{% if all_events and all_events | length > 1 %}
+<div class="bg-white border-b border-gray-200">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6">
+    <div class="flex gap-2 overflow-x-auto py-3 scrollbar-none">
+      {% for ev in all_events %}
+      <a href="/events?event_id={{ ev.id }}"
+         class="shrink-0 px-4 py-2 rounded-lg border text-sm font-display uppercase tracking-wide transition-colors
+                {% if event and ev.id == event.id %}bg-brand text-white border-brand{% else %}border-gray-200 text-gray-500 hover:border-gray-300{% endif %}">
+        {{ ev.name }}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if event %}
 <section class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
   <div class="flex items-center justify-between mb-6">
-    <h2 class="font-display font-semibold text-xl text-navy">Peserta</h2>
+    <h2 class="font-display font-semibold text-xl text-navy">Daftar Peserta</h2>
     <span class="text-sm text-gray-400">{{ teams | length }} tim</span>
   </div>
 
+  {% if teams %}
   <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
     {% for team in teams %}
-    <div class="bg-white rounded-xl border border-gray-200 p-5 flex flex-col">
+    <div class="bg-white rounded-xl border border-gray-200 p-5 flex flex-col hover:shadow-md hover:border-gray-300 transition-all">
       <div class="flex items-start justify-between mb-4">
         <span class="rank-badge w-10 h-10 text-sm font-score" data-tier="{{ team.rank if team.rank <= 3 else 'other' }}">
           {{ team.rank }}
@@ -30,13 +54,32 @@
       </div>
       <p class="font-display font-medium text-navy mb-0.5">{{ team.name }}</p>
       <p class="text-sm text-gray-400 mb-5">{{ team.school }}</p>
+
+      {% if event.status_code == 'voting_open' %}
       <a href="/events/{{ event.id }}/vote/{{ team.id }}"
-         class="mt-auto text-center px-4 py-2.5 rounded bg-brand hover:bg-brand-bright text-white transition-colors font-display uppercase tracking-wide text-sm">
+         class="mt-auto text-center px-4 py-2.5 rounded-lg bg-brand hover:bg-brand-bright text-white transition-colors font-display uppercase tracking-wide text-sm">
         Vote Tim Ini
       </a>
+      {% else %}
+      <span class="mt-auto text-center px-4 py-2.5 rounded-lg bg-gray-100 text-gray-400 font-display uppercase tracking-wide text-sm cursor-not-allowed">
+        Voting Ditutup
+      </span>
+      {% endif %}
     </div>
     {% endfor %}
   </div>
+  {% else %}
+  <div class="text-center py-16 text-gray-400">
+    <p class="font-display text-lg mb-2">Belum ada peserta</p>
+    <p class="text-sm">Peserta akan ditampilkan setelah didaftarkan oleh panitia.</p>
+  </div>
+  {% endif %}
 </section>
+{% else %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 text-center text-gray-400">
+  <p class="font-display text-lg mb-2">Tidak ada event aktif</p>
+  <p class="text-sm">Pantau terus untuk event kompetisi berikutnya.</p>
+</div>
+{% endif %}
 
 {% endblock %}

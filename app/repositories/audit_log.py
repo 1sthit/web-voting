@@ -6,6 +6,7 @@ from typing import Optional, Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.enums.audit_actor import AuditActor
 from app.models.audit_log import AuditLog
 
 
@@ -13,7 +14,9 @@ async def create_audit_log(
     session: AsyncSession,
     *,
     action: str,
-    actor_id: Optional[str] = None,
+    actor_type: Optional[AuditActor] = None,
+    actor_name: Optional[str] = None,
+    request_id: Optional[str] = None,
     entity_type: Optional[str] = None,
     entity_id: Optional[str] = None,
     detail: Optional[dict] = None,
@@ -22,7 +25,9 @@ async def create_audit_log(
 ) -> AuditLog:
     log = AuditLog(
         action=action,
-        actor_id=actor_id,
+        actor_type=actor_type,
+        actor_name=actor_name,
+        request_id=request_id,
         entity_type=entity_type,
         entity_id=entity_id,
         detail=detail,

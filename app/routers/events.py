@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.models.event import EventStatus
+from app.enums.event_status import EventStatus
 from app.repositories import event as event_repo
 from app.repositories import team as team_repo
 from app.repositories import vote_package as package_repo
