@@ -1,6 +1,8 @@
 """
 Admin API — dashboard stats, payments, audit logs, Excel export.
-Semua endpoint admin (kecuali export yang dipakai dashboard) butuh session admin.
+Semua endpoint admin butuh JWT authentication.
+
+Legacy session-based auth is deprecated but still available at /api/v1/auth/*.
 """
 from datetime import datetime, timezone
 
@@ -16,11 +18,15 @@ from app.repositories import payment as payment_repo
 from app.repositories import team as team_repo
 from app.repositories import user as user_repo
 from app.repositories import vote_log as vote_log_repo
-from app.routers.deps import require_admin
+from app.routers.deps import get_current_admin_jwt
 from app.schemas.common import ok
 from app.services import export_service
 
-router = APIRouter(prefix="/api/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)])
+router = APIRouter(
+    prefix="/api/v1/admin",
+    tags=["admin"],
+    dependencies=[Depends(get_current_admin_jwt)],
+)
 
 
 @router.get("/dashboard")
@@ -72,6 +78,10 @@ async def list_payments(
                 "amount": payment.amount,
                 "votes": payment.votes,
                 "status": payment.status.value,
+                "supporter_name": payment.supporter_name,
+                "supporter_email": payment.supporter_email,
+                "supporter_phone": payment.supporter_phone,
+                "is_anonymous": payment.is_anonymous,
                 "created_at": payment.created_at.isoformat(),
             }
         )

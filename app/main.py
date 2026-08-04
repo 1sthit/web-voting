@@ -3,7 +3,7 @@ Web Voting Championship — application entrypoint.
 
 Semua layer aktif: PostgreSQL/SQLite (SQLAlchemy async), repository,
 service, API /api/v1, halaman SSR, Midtrans webhook, SSE leaderboard,
-rate limiter, CSRF, audit log.
+rate limiter, audit log.
 
 Schema database dikelola oleh Alembic. Seeding dilakukan via CLI:
     python -m app.seeds run demo
@@ -22,7 +22,6 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.config import settings
 from app.middleware import (  # noqa: F401
     AuditMiddleware,
-    CsrfMiddleware,
     RateLimitMiddleware,
     SecurityMiddleware,
 )
@@ -51,9 +50,8 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 # Middleware — urutan penting. Middleware yang ditambahkan terakhir akan
 # dijalankan pertama (paling luar).
-# Logging -> Rate Limit -> Security -> CSRF -> Audit -> Route
+# Logging -> Rate Limit -> Security -> Audit -> Route
 app.add_middleware(AuditMiddleware)
-app.add_middleware(CsrfMiddleware)
 app.add_middleware(SecurityMiddleware)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(LoggingMiddleware)

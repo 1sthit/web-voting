@@ -54,9 +54,7 @@ def _build_snapshot(
     unit_price: Optional[int],
     bonus_votes: int,
     qty: int,
-    voter_name: Optional[str],
-    voter_email: Optional[str],
-    voter_phone: str,
+    is_anonymous: bool,
 ) -> dict:
     return {
         "package_name": package_name,
@@ -64,9 +62,7 @@ def _build_snapshot(
         "unit_price": unit_price,
         "bonus_votes": bonus_votes,
         "qty": qty,
-        "voter_name": voter_name,
-        "voter_email": voter_email,
-        "voter_phone": voter_phone,
+        "is_anonymous": is_anonymous,
     }
 
 
@@ -116,9 +112,7 @@ async def create_payment(
         unit_price=unit_price,
         bonus_votes=bonus_votes,
         qty=qty,
-        voter_name=payload.voter_name,
-        voter_email=payload.voter_email,
-        voter_phone=payload.voter_phone,
+        is_anonymous=payload.is_anonymous,
     )
 
     payment = Payment(
@@ -133,6 +127,10 @@ async def create_payment(
         amount=amount,
         votes=votes,
         vote_snapshot=snapshot,
+        supporter_name=payload.supporter_name,
+        supporter_email=payload.supporter_email,
+        supporter_phone=payload.supporter_phone,
+        is_anonymous=payload.is_anonymous,
         status=PaymentStatus.PENDING,
         payment_gateway=PaymentGateway.MIDTRANS,
         currency=event.currency or "IDR",
@@ -190,6 +188,10 @@ def to_payment_out(payment: Payment, team: Team) -> PaymentOut:
         settled_at=payment.settled_at,
         created_at=payment.created_at,
         message="",
+        supporter_name=payment.supporter_name,
+        supporter_email=payment.supporter_email,
+        supporter_phone=payment.supporter_phone,
+        is_anonymous=payment.is_anonymous,
     )
 
 

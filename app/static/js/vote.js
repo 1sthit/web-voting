@@ -1,11 +1,9 @@
-function votePage(team, event, createPaymentUrl, paymentStatusUrl, csrfToken) {
+function votePage(team, event, createPaymentUrl, paymentStatusUrl) {
   return {
-    // 🔥 FLATTEN biar cocok dengan HTML
     team: team,
     event: event,
     payment: null,
 
-    // Form
     voter: {
       name: '',
       email: '',
@@ -14,13 +12,6 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl, csrfToken) {
 
     qty: 1,
 
-    // UI State
-    step: 1,
-    isLoading: false,
-    error: '',
-    phoneError: '',
-
-    // 🔥 Alias untuk HTML
     showQrModal: false,
     showSuccessModal: false,
 
@@ -28,7 +19,6 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl, csrfToken) {
 
     createPaymentUrl,
     paymentStatusUrl,
-    csrfToken,
 
     // =========================
     // INIT
@@ -116,14 +106,13 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl, csrfToken) {
       };
 
       try {
-        const res = await fetch(this.createPaymentUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': this.csrfToken,
-          },
-          body: JSON.stringify(payload),
-        });
+      const res = await fetch(this.createPaymentUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
 
         const data = await res.json();
 

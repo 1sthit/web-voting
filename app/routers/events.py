@@ -12,7 +12,7 @@ from app.enums.event_status import EventStatus
 from app.repositories import event as event_repo
 from app.repositories import team as team_repo
 from app.repositories import vote_package as package_repo
-from app.routers.deps import require_admin
+from app.routers.deps import AdminUserJwt, DbSession
 from app.schemas.common import ok
 from app.schemas.event import EventCreate, EventOut, EventUpdate
 from app.schemas.team import TeamCreate, TeamOut, TeamUpdate, TeamWithVotes
@@ -92,11 +92,12 @@ async def leaderboard(
 
 
 # --- Admin CRUD ------------------------------------------------------------
-@router.post("/admin/events", dependencies=[Depends(require_admin)])
+@router.post("/admin/events")
 async def create_event(
     payload: EventCreate,
     request: Request,
-    session: AsyncSession = Depends(get_db),
+    session: DbSession,
+    _: AdminUserJwt,
 ):
     event = await event_service.create_event(session, payload)
     await _audit(session, request, "event.create", "event", event.id)
@@ -104,12 +105,13 @@ async def create_event(
     return ok(_event_out(event), "Event berhasil dibuat")
 
 
-@router.put("/admin/events/{event_id}", dependencies=[Depends(require_admin)])
+@router.put("/admin/events/{event_id}")
 async def update_event(
     event_id: str,
     payload: EventUpdate,
     request: Request,
-    session: AsyncSession = Depends(get_db),
+    session: DbSession,
+    _: AdminUserJwt,
 ):
     event = await event_service.update_event(session, event_id, payload)
     await _audit(session, request, "event.update", "event", event.id)
@@ -117,20 +119,21 @@ async def update_event(
     return ok(_event_out(event), "Event berhasil diubah")
 
 
-@router.delete("/admin/events/{event_id}", dependencies=[Depends(require_admin)])
-async def delete_event(event_id: str, request: Request, session: AsyncSession = Depends(get_db)):
+@router.delete("/admin/events/{event_id}")
+async def delete_event(event_id: str, request: Request, session: DbSession, _: AdminUserJwt):
     await event_service.soft_delete_event(session, event_id)
     await _audit(session, request, "event.delete", "event", event_id)
     await session.commit()
     return ok(message="Event berhasil dihapus")
 
 
-@router.post("/admin/events/{event_id}/teams", dependencies=[Depends(require_admin)])
+@router.post("/admin/events/{event_id}/teams")
 async def create_team(
     event_id: str,
     payload: TeamCreate,
     request: Request,
-    session: AsyncSession = Depends(get_db),
+    session: DbSession,
+    _: AdminUserJwt,
 ):
     payload.event_id = event_id
     team = await event_service.create_team(session, payload)
@@ -139,13 +142,14 @@ async def create_team(
     return ok(TeamOut.model_validate(team).model_dump(), "Tim berhasil dibuat")
 
 
-@router.put("/admin/events/{event_id}/teams/{team_id}", dependencies=[Depends(require_admin)])
+@router.put("/admin/events/{event_id}/teams/{team_id}")
 async def update_team(
     event_id: str,
     team_id: str,
     payload: TeamUpdate,
     request: Request,
-    session: AsyncSession = Depends(get_db),
+    session: DbSession,
+    _: AdminUserJwt,
 ):
     team = await event_service.update_team(session, event_id, team_id, payload)
     await _audit(session, request, "team.update", "team", team.id)
@@ -153,12 +157,13 @@ async def update_team(
     return ok(TeamOut.model_validate(team).model_dump(), "Tim berhasil diubah")
 
 
-@router.delete("/admin/events/{event_id}/teams/{team_id}", dependencies=[Depends(require_admin)])
+@router.delete("/admin/events/{event_id}/teams/{team_id}")
 async def delete_team(
     event_id: str,
     team_id: str,
     request: Request,
-    session: AsyncSession = Depends(get_db),
+    session: DbSession,
+    _: AdminUserJwt,
 ):
     await event_service.soft_delete_team(session, event_id, team_id)
     await _audit(session, request, "team.delete", "team", team_id)

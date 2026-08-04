@@ -1,6 +1,7 @@
-from app.schemas.auth import LoginRequest, PasswordChangeRequest, UserOut
+from app.schemas.auth import AdminLoginRequest, AdminLoginResponse, AdminMeResponse, PasswordChangeRequest
 from app.schemas.common import ApiResponse, fail, ok
 from app.schemas.event import EventCreate, EventOut, EventUpdate
+from app.schemas.history import HistoryPaymentItem, HistoryLookupResponse
 from app.schemas.payment import PaymentCreate, PaymentOut
 from app.schemas.team import TeamCreate, TeamOut, TeamUpdate, TeamWithVotes
 from app.schemas.vote import LeaderboardEntry, LeaderboardOut, VotePackageOut
@@ -9,9 +10,10 @@ __all__ = [
     "ApiResponse",
     "fail",
     "ok",
-    "LoginRequest",
+    "AdminLoginRequest",
+    "AdminLoginResponse",
+    "AdminMeResponse",
     "PasswordChangeRequest",
-    "UserOut",
     "EventCreate",
     "EventOut",
     "EventUpdate",
@@ -24,4 +26,6 @@ __all__ = [
     "LeaderboardEntry",
     "LeaderboardOut",
     "VotePackageOut",
+    "HistoryPaymentItem",
+    "HistoryLookupResponse",
 ]

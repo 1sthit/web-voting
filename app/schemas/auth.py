@@ -1,20 +1,33 @@
-"""Auth schemas."""
+"""Auth schemas — JWT admin-only authentication."""
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 from app.enums.user_role import UserRole
 
 
-class LoginRequest(BaseModel):
+class AdminLoginRequest(BaseModel):
     email: str = Field(min_length=3, max_length=255)
     password: str = Field(min_length=6, max_length=128)
 
 
-class UserOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class AdminLoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+    user: "AdminMeResponse"
 
+
+class AdminMeResponse(BaseModel):
+    id: str
+    email: str
+    name: str
+    role: UserRole
+    last_login_at: Optional[datetime] = None
+
+
+class AdminUserOut(BaseModel):
     id: str
     email: str
     name: str

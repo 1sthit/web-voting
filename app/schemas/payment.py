@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.enums.payment_channel import PaymentChannel
 from app.enums.payment_gateway import PaymentGateway
@@ -14,12 +14,15 @@ class PaymentCreate(BaseModel):
     team_id: str = Field(min_length=1, max_length=40)
     package_id: Optional[str] = Field(default=None, min_length=1, max_length=40)
     qty: int = Field(ge=1)
-    voter_name: Optional[str] = Field(default=None, max_length=100)
-    voter_email: Optional[str] = Field(default=None, max_length=255)
-    voter_phone: str = Field(min_length=1, max_length=20)
+    supporter_name: str = Field(min_length=1, max_length=100)
+    supporter_email: Optional[str] = Field(default=None, max_length=255)
+    supporter_phone: str = Field(min_length=1, max_length=20)
+    is_anonymous: bool = False
 
 
 class PaymentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     invoice_id: str
     team_id: str
@@ -42,3 +45,7 @@ class PaymentOut(BaseModel):
     settled_at: Optional[datetime] = None
     created_at: datetime
     message: str = ""
+    supporter_name: str
+    supporter_email: Optional[str] = None
+    supporter_phone: str
+    is_anonymous: bool = False

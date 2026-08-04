@@ -1,75 +1,70 @@
 """
-Auth API — login/logout, session cookie, current user, password change.
+Auth API — JWT admin-only.
+
+Public user endpoints (register, login, session) are removed.
+All admin endpoints require Authorization: Bearer <token>.
 """
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import create_session_token, read_session_token
 from app.models.user import User
 from app.repositories import user as user_repo
-from app.schemas.auth import LoginRequest, PasswordChangeRequest, UserOut
+from app.schemas.auth import (
+    AdminLoginRequest,
+    AdminLoginResponse,
+    AdminMeResponse,
+)
 from app.schemas.common import ok
 from app.services import auth_service
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
 
-async def get_current_user(
-    request: Request, session: AsyncSession = Depends(get_db)
-) -> User:
-    token = request.cookies.get(settings.SESSION_COOKIE_NAME)
-    if not token:
-        raise HTTPException(status_code=401, detail="Sesi berakhir, silakan login kembali")
-    user_id = read_session_token(token)
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Sesi berakhir, silakan login kembali")
-    user = await user_repo.get_by_id(session, user_id)
-    if not user or not user.is_active:
-        raise HTTPException(status_code=401, detail="Sesi berakhir, silakan login kembali")
-    return user
+# ---------------------------------------------------------------------------
+# Legacy session-based auth removed
+# ---------------------------------------------------------------------------
 
 
-@router.post("/login")
-async def login(
-    payload: LoginRequest,
+# ---------------------------------------------------------------------------
+# New JWT admin auth
+# ---------------------------------------------------------------------------
+
+admin_router = APIRouter(prefix="/admin", tags=["auth-admin"])
+
+
+@admin_router.post("/login", response_model=dict)
+async def admin_login(
+    payload: AdminLoginRequest,
     request: Request,
     response: Response,
     session: AsyncSession = Depends(get_db),
 ):
-    user = await auth_service.authenticate(session, payload)
-    token = create_session_token(user.id)
-    response.set_cookie(
-        settings.SESSION_COOKIE_NAME,
-        token,
-        max_age=settings.SESSION_MAX_AGE,
-        httponly=True,
-        samesite="lax",
-        secure=request.url.scheme == "https",
-        path="/",
-    )
+    result = await auth_service.login_admin(session, payload.email, payload.password)
     await session.commit()
-    return ok(UserOut.model_validate(user).model_dump(), "Login berhasil")
+    return ok(result.model_dump(), "Login admin berhasil")
 
 
-@router.post("/logout")
-async def logout(response: Response):
-    response.delete_cookie(settings.SESSION_COOKIE_NAME, path="/")
-    return ok(message="Logout berhasil")
+@admin_router.get("/me", response_model=dict)
+async def admin_me(request: Request, session: AsyncSession = Depends(get_db)):
+    token = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Token tidak ditemukan")
+
+    user = await auth_service.get_current_admin(session, token)
+    return ok(AdminMeResponse(
+        id=user.id,
+        email=user.email,
+        name=user.name,
+        role=user.role,
+        last_login_at=user.last_login_at,
+    ).model_dump())
 
 
-@router.get("/me")
-async def me(user: User = Depends(get_current_user)):
-    return ok(UserOut.model_validate(user).model_dump())
+@admin_router.post("/logout", response_model=dict)
+async def admin_logout(response: Response):
+    return ok(message="Logout admin berhasil")
 
 
-@router.post("/change-password")
-async def change_password(
-    payload: PasswordChangeRequest,
-    user: User = Depends(get_current_user),
-    session: AsyncSession = Depends(get_db),
-):
-    await auth_service.change_password(session, user, payload.current_password, payload.new_password)
-    await session.commit()
-    return ok(message="Kata sandi berhasil diubah")
+router.include_router(admin_router)

@@ -8,8 +8,7 @@
     {{ team | tojson }},
     {{ event | tojson }},
     "/api/create-payment",
-    "/api/payment-status",
-    "{{ csrf_token() }}"
+    "/api/payment-status"
   )'
   x-init="init()"
   class="max-w-lg mx-auto p-6"

@@ -28,11 +28,9 @@ class Settings(BaseSettings):
     CLOUDFLARE_API_KEY: str = ""
     MAX_ACTIVE_USER: int = 500
 
-    CSRF_COOKIE_NAME: str = "wvc_csrf_token"
-    CSRF_SECRET_KEY: str = "change-this-super-secret-key"
-
-    SESSION_COOKIE_NAME: str = "wvc_session"
-    SESSION_MAX_AGE: int = 60 * 60 * 12
+    JWT_SECRET_KEY: str = "change-this-secret-key"
+    JWT_ALGORITHM: str = "HS256"
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

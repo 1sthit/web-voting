@@ -5,7 +5,16 @@ No hard delete (business rule). vote_snapshot duplicated per transaction.
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Integer, JSON, String
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    JSON,
+    String,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -31,6 +40,10 @@ class Payment(TimestampMixin, UUIDMixin, Base):
     user_id: Mapped[Optional[str]] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    supporter_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    supporter_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    supporter_phone: Mapped[str] = mapped_column(String(20), nullable=False)
+    is_anonymous: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     package_id: Mapped[Optional[str]] = mapped_column(
         ForeignKey("vote_packages.id", ondelete="RESTRICT"), nullable=True
     )

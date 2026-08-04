@@ -1,15 +1,17 @@
 """
 Audit service — manual audit log writes from routers/handlers.
 (Router pages & webhook handlers use this for fine-grained records.)
+
+v1.0: No session cookies. Actor is extracted from JWT by middleware or passed explicitly.
 """
 from typing import Optional
 
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.jwt import decode_access_token
 from app.enums.audit_actor import AuditActor
 from app.repositories import audit_log as audit_repo
-from app.core.security import read_session_token
 
 
 async def record(
@@ -25,9 +27,13 @@ async def record(
 ) -> None:
     """Write one audit log row using the given session (committed by caller)."""
     if request is not None:
-        token = request.cookies.get("wvc_session")
-        if token:
-            actor_name = actor_name or read_session_token(token)
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer ") and not actor_name:
+            token = auth_header.removeprefix("Bearer ").strip()
+            payload = decode_access_token(token)
+            if payload:
+                actor_type = actor_type or AuditActor.ADMIN
+                actor_name = payload.get("email")
         ip_address = request.client.host if request.client else None
         user_agent = request.headers.get("user-agent")
     else:

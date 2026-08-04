@@ -122,7 +122,7 @@ Struktur seed:
 
 | File | Fungsi |
 |---|---|
-| `app/seeds/demo.py` | Event demo, 6 tim, 3 paket vote, system settings |
+| `app/seeds/demo.py` | Event demo, 6 tim, 1 paket vote, system settings |
 | `app/seeds/admin.py` | Admin user (idempoten: skip jika email sudah ada) |
 | `app/seeds/run.py` | CLI entry point (`python -m app.seeds`) |
 
@@ -130,7 +130,6 @@ Struktur seed:
 |---|---|
 | Event | *Kompetisi Band Antar Sekolah 2026*, status `voting_open`, tutup 20 Agustus 2026 |
 | Tim | 6 tim (Nada Senja, Ambyar Orchestra, Ritme Malam, dll.) |
-| Paket vote | Bronze Rp5.000/5 vote, Silver Rp10.000/12 vote, Gold Rp25.000/32 vote |
 | Admin | `admin@panitia.id` / `admin12345` (default) |
 
 Production: jalankan `python -m app.seeds run admin` dengan kredensial kuat. Jangan jalankan `run demo` di production.
@@ -300,5 +299,5 @@ Variabel `.env` penting:
 1. **Automated test** — minimal payment flow, webhook idempotency, vote engine, auth
 3. **Queue system** — enforce `MAX_ACTIVE_USER`, halaman antrian waiting
 4. **Turnstile + Cloudflare** — proteksi bot & DDoS
-5. **Deployment** — VPS, HTTPS, env production
+5. **Deployment** — VPS, HTTPS, env production, matikan auto-seed
 6. **UX polish** — halaman error kustom, favicon/OG tags, live update di `events.html`

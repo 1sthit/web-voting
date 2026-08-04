@@ -16,19 +16,9 @@ from app.repositories import event as event_repo
 from app.repositories import team as team_repo
 from app.services import event_service
 
-from app.enums.user_role import UserRole
-
 router = APIRouter()
 
-
-def csrf_token_getter(request: Request) -> str:
-    return request.cookies.get(settings.CSRF_COOKIE_NAME, "")
-
-
-templates = Jinja2Templates(
-    directory="app/templates",
-    context_processors=[lambda request: {"csrf_token": lambda: csrf_token_getter(request)}],
-)
+templates = Jinja2Templates(directory="app/templates")
 
 _STATUS_LABELS = {
     EventStatus.DRAFT: "Draft",
@@ -99,7 +89,6 @@ async def events_list(
     event_id: str | None = Query(default=None),
     session: AsyncSession = Depends(get_db),
 ):
-    # Semua event (untuk selector tab)
     all_events_raw = await event_repo.list_events(session, limit=50)
     all_events = [_event_dict(e) for e in all_events_raw]
 
@@ -171,32 +160,13 @@ async def leaderboard(request: Request, session: AsyncSession = Depends(get_db))
 
 @router.get("/admin/login")
 async def admin_login(request: Request, session: AsyncSession = Depends(get_db)):
-    from app.core.security import read_session_token
-
-    token = request.cookies.get(settings.SESSION_COOKIE_NAME)
-    if token and read_session_token(token):
-        return RedirectResponse(url="/admin", status_code=303)
     return templates.TemplateResponse(request, "pages/admin_login.html", {})
 
 
 @router.get("/admin")
 async def admin_dashboard(request: Request, session: AsyncSession = Depends(get_db)):
-    from app.core.security import read_session_token
-    from app.repositories import user as user_repo
-
-    token = request.cookies.get(settings.SESSION_COOKIE_NAME)
-    user_id = read_session_token(token) if token else None
-    user = await user_repo.get_by_id(session, user_id) if user_id else None
-    if not user or user.role != UserRole.ADMIN:
-        return RedirectResponse(url="/admin/login", status_code=303)
-
-    event = await _get_event_by_id_or_active(session)
     return templates.TemplateResponse(
         request,
         "pages/admin_dashboard.html",
-        {
-            "user": user,
-            "event": _event_dict(event) if event else None,
-            "event_id": event.id if event else None,
-        },
+        {},
     )
