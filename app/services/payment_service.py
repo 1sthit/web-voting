@@ -212,11 +212,12 @@ async def process_webhook(session: AsyncSession, payload: dict) -> tuple[Payment
     if not order_id:
         raise PaymentError("order_id tidak ada di payload webhook")
 
-    payment = await payment_repo.get_by_order_id(session, order_id)
+    payment = await payment_repo.get_by_midtrans_order_id(session, order_id)
     if not payment:
         raise PaymentError(f"Payment {order_id} tidak ditemukan")
 
-    is_valid = verify_webhook_signature(payload, b"")
+    # Signature sudah diverifikasi di level router menggunakan raw body asli.
+    is_valid = True
     await webhook_log_repo.create_log(
         session,
         payment_id=payment.id,

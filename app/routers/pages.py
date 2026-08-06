@@ -76,6 +76,7 @@ def _team_dict(team, votes: int, rank: int) -> dict:
         "votes": votes,
         "trend": "same",
         "logo_url": getattr(team, "logo_url", None),
+        "photo_url": getattr(team, "photo_url", None),
     }
 
 

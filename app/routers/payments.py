@@ -5,6 +5,7 @@ Webhook menerima semua event Midtrans, memverifikasi signature, memproses
 secara idempotent, membroadcast SSE leaderboard setelah vote masuk.
 Dikecualikan dari CSRF (signature = otentikasi), tapi tetap dirate-limit.
 """
+import json
 import logging
 from typing import Optional
 
@@ -67,7 +68,7 @@ async def payment_status(
 async def midtrans_webhook(request: Request, session: AsyncSession = Depends(get_db)):
     raw = await request.body()
     try:
-        payload = await request.json()
+        payload = json.loads(raw)
     except Exception as exc:
         raise HTTPException(status_code=400, detail="Payload JSON tidak valid") from exc
 

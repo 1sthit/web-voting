@@ -22,12 +22,6 @@ async def get_by_midtrans_order_id(session: AsyncSession, order_id: str) -> Opti
     return result.scalar_one_or_none()
 
 
-async def get_by_order_id(session: AsyncSession, order_id: str) -> Optional[Payment]:
-    stmt = select(Payment).where(Payment.midtrans_order_id == order_id)
-    result = await session.execute(stmt)
-    return result.scalar_one_or_none()
-
-
 async def get_by_idempotency_key(session: AsyncSession, key: str) -> Optional[Payment]:
     stmt = select(Payment).where(Payment.idempotency_key == key)
     result = await session.execute(stmt)
