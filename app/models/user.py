@@ -24,7 +24,7 @@ class User(TimestampMixin, SoftDeleteMixin, UUIDMixin, Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[UserRole] = mapped_column(
-        Enum(UserRole, name="user_role"), default=UserRole.ADMIN, nullable=False
+        Enum(UserRole, name="user_role", create_type=False), default=UserRole.ADMIN, nullable=False
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

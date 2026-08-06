@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.enums.event_status import EventStatus
 from app.repositories import event as event_repo
+from app.repositories import payment as payment_repo
 from app.repositories import team as team_repo
 from app.services import event_service
 
@@ -49,10 +50,21 @@ def _event_dict(event) -> dict:
         "name": event.name,
         "status": _STATUS_LABELS.get(event.status, event.status.value),
         "status_code": event.status.value,
+        "is_voting_open": event.is_voting_open,
         "description": event.description or "",
+        "opens_at": event.opens_at.isoformat() if event.opens_at else None,
         "closes_at": event.closes_at.isoformat() if event.closes_at else None,
         "price_per_vote": getattr(event, "price_per_vote", 10000) or 10000,
     }
+
+
+def _event_with_stats_dict(event, total_teams=0, total_votes=0, total_supporters=0, progress=0) -> dict:
+    d = _event_dict(event)
+    d["total_teams"] = total_teams
+    d["total_votes"] = total_votes
+    d["total_supporters"] = total_supporters
+    d["progress"] = progress
+    return d
 
 
 def _team_dict(team, votes: int, rank: int) -> dict:
@@ -90,21 +102,46 @@ async def events_list(
     session: AsyncSession = Depends(get_db),
 ):
     all_events_raw = await event_repo.list_events(session, limit=50)
-    all_events = [_event_dict(e) for e in all_events_raw]
+
+    events_with_stats = []
+    for ev in all_events_raw:
+        pairs = await team_repo.get_teams_with_votes(session, ev.id)
+        ev_total_votes = sum(votes for _, votes in pairs)
+        payments = await payment_repo.list_successful_payments(session, event_id=ev.id, limit=5000)
+        unique_donors = len(set(p.supporter_name for p in payments if p.supporter_name))
+        progress = 0
+        if ev.price_per_vote and ev_total_votes > 0:
+            progress = min(100, int((ev_total_votes / max(1, len(pairs) * 100)) * 100)) if len(pairs) > 0 else 0
+        events_with_stats.append(
+            _event_with_stats_dict(
+                ev,
+                total_teams=len(pairs),
+                total_votes=ev_total_votes,
+                total_supporters=unique_donors,
+                progress=progress,
+            )
+        )
 
     event = await _get_event_by_id_or_active(session, event_id)
     teams = []
+    leaderboard = {"entries": []}
+    donors = {"entries": []}
     if event:
         pairs = await team_repo.get_teams_with_votes(session, event.id)
         teams = [_team_dict(team, votes, rank) for rank, (team, votes) in enumerate(pairs, start=1)]
+        leaderboard = await event_service.build_leaderboard(session, event.id)
+        donors = await event_service.build_donors(session, event.id)
 
     return templates.TemplateResponse(
         request,
         "pages/events.html",
         {
+            "events": events_with_stats,
             "event": _event_dict(event) if event else None,
-            "all_events": all_events,
+            "all_events": events_with_stats,
             "teams": teams,
+            "leaderboard": leaderboard,
+            "donors": donors,
         },
     )
 
@@ -123,7 +160,7 @@ async def vote_page(
     if not team or team.deleted_at is not None or team.event_id != event_id:
         raise HTTPException(status_code=404, detail="Tim tidak ditemukan")
 
-    if event.status != EventStatus.VOTING_OPEN:
+    if not event.is_voting_open:
         return templates.TemplateResponse(
             request,
             "pages/voting_closed.html",
@@ -168,5 +205,50 @@ async def admin_dashboard(request: Request, session: AsyncSession = Depends(get_
     return templates.TemplateResponse(
         request,
         "pages/admin_dashboard.html",
+        {},
+    )
+
+
+@router.get("/admin/events")
+async def admin_events(request: Request, session: AsyncSession = Depends(get_db)):
+    return templates.TemplateResponse(
+        request,
+        "pages/admin_events.html",
+        {},
+    )
+
+
+@router.get("/admin/transactions")
+async def admin_transactions(request: Request, session: AsyncSession = Depends(get_db)):
+    return templates.TemplateResponse(
+        request,
+        "pages/admin_transactions.html",
+        {},
+    )
+
+
+@router.get("/admin/audit-logs")
+async def admin_audit_logs(request: Request, session: AsyncSession = Depends(get_db)):
+    return templates.TemplateResponse(
+        request,
+        "pages/admin_audit_logs.html",
+        {},
+    )
+
+
+@router.get("/admin/settings")
+async def admin_settings(request: Request, session: AsyncSession = Depends(get_db)):
+    return templates.TemplateResponse(
+        request,
+        "pages/admin_settings.html",
+        {},
+    )
+
+
+@router.get("/admin/progress")
+async def admin_progress(request: Request, session: AsyncSession = Depends(get_db)):
+    return templates.TemplateResponse(
+        request,
+        "pages/admin_progress.html",
         {},
     )

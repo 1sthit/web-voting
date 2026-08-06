@@ -1,0 +1,191 @@
+﻿<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Admin - Web Voting Championship</title>
+<meta name="description" content="Platform voting kompetisi online — dukung tim favoritmu dengan suara yang transparan dan bisa diaudit.">
+
+<!-- Fonts: Oswald (display/labels), Bebas Neue (scoreboard numerals), Plus Jakarta Sans (body) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Tailwind CSS (JIT via CDN) -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          navy: { DEFAULT: '#0B1D3A', 800: '#122A52', 700: '#173568' },
+          brand: { DEFAULT: '#1D4ED8', bright: '#3B82F6', 50: '#EEF3FF' },
+          medal: { gold: '#D4AF37', silver: '#94A3B8', bronze: '#B26339' },
+        },
+        fontFamily: {
+          display: ['Oswald', 'sans-serif'],
+          score: ['"Bebas Neue"', 'sans-serif'],
+          body: ['"Plus Jakarta Sans"', 'sans-serif'],
+        },
+      },
+    },
+  };
+</script>
+
+<link rel="stylesheet" href="/static/css/custom.css">
+
+</head>
+<body class="font-body bg-gray-50 text-navy antialiased">
+
+<header x-data="{ open: false }" class="sticky top-0 z-50 bg-navy/95 backdrop-blur border-b border-white/10">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6">
+    <div class="flex items-center justify-between h-16">
+
+      <a href="/" class="flex items-center gap-2 shrink-0">
+        <span class="w-8 h-8 rounded bg-brand flex items-center justify-center font-score text-lg text-white">W</span>
+        <span class="font-display font-semibold tracking-wide text-white text-sm sm:text-base">
+          WEB VOTING <span class="text-brand-bright">CHAMPIONSHIP</span>
+        </span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-8 font-display text-sm uppercase tracking-wide text-white/80">
+        <a href="/" class="hover:text-white transition-colors">Beranda</a>
+        <a href="/events" class="hover:text-white transition-colors">Event</a>
+        <a href="/leaderboard" class="hover:text-white transition-colors">Papan Peringkat</a>
+        <a href="/admin/login" class="ml-2 px-4 py-2 rounded bg-brand hover:bg-brand-bright text-white transition-colors">Admin</a>
+      </nav>
+
+      <button @click="open = !open" class="md:hidden text-white p-2 -mr-2" aria-label="Buka menu">
+        <svg x-show="!open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg x-show="open" x-cloak class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <nav x-show="open" x-cloak x-transition class="md:hidden pb-4 flex flex-col gap-1 font-display text-sm uppercase tracking-wide text-white/80">
+      <a href="/" class="px-2 py-2.5 rounded hover:bg-white/5 hover:text-white">Beranda</a>
+      <a href="/events" class="px-2 py-2.5 rounded hover:bg-white/5 hover:text-white">Event</a>
+      <a href="/leaderboard" class="px-2 py-2.5 rounded hover:bg-white/5 hover:text-white">Papan Peringkat</a>
+      <a href="/admin/login" class="px-2 py-2.5 rounded bg-brand text-white text-center mt-1">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<div id="app" class="min-h-screen bg-gray-50">
+  <!-- Shell: JS will populate everything -->
+  <div class="flex items-center justify-center min-h-[50vh]">
+    <p class="text-gray-400 text-sm">Memuat dashboard...</p>
+  </div>
+</div>
+
+</main>
+
+<footer class="bg-navy text-white/60 mt-20">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 sm:grid-cols-3 gap-8">
+    <div>
+      <div class="flex items-center gap-2 mb-3">
+        <span class="w-7 h-7 rounded bg-brand flex items-center justify-center font-score text-white text-sm">W</span>
+        <span class="font-display font-semibold text-white text-sm">WEB VOTING CHAMPIONSHIP</span>
+      </div>
+      <p class="text-sm leading-relaxed">Setiap suara berasal dari pembayaran yang terverifikasi. Tidak ada vote tanpa transaksi sukses.</p>
+    </div>
+
+    <div>
+      <p class="font-display uppercase text-xs tracking-widest text-white/40 mb-3">Navigasi</p>
+      <ul class="space-y-2 text-sm">
+        <li><a href="/events" class="hover:text-white transition-colors">Event</a></li>
+        <li><a href="/leaderboard" class="hover:text-white transition-colors">Papan Peringkat</a></li>
+        <li><a href="/admin/login" class="hover:text-white transition-colors">Admin</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <p class="font-display uppercase text-xs tracking-widest text-white/40 mb-3">Keamanan Pembayaran</p>
+      <p class="text-sm leading-relaxed">Didukung QRIS &amp; Midtrans. Terlindungi Cloudflare, verifikasi signature webhook, dan pencatatan audit log.</p>
+    </div>
+  </div>
+  <div class="border-t border-white/10 py-4 text-center text-xs text-white/40">
+    © 2026 Web Voting Championship. Seluruh hak cipta dilindungi.
+  </div>
+</footer>
+
+
+<script>
+(function() {
+  const TOKEN_KEY = 'wvc_admin_token';
+  const API_BASE = '/api/v1';
+
+  function getToken() {
+    return localStorage.getItem(TOKEN_KEY) || '';
+  }
+
+  function setToken(token) {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  }
+
+  async function api(path, options = {}) {
+    const token = getToken();
+    const headers = Object.assign({
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + token,
+    }, options.headers || {});
+    const res = await fetch(API_BASE + path, Object.assign({ headers }, options));
+    if (res.status === 401) {
+      setToken('');
+      window.location.href = '/admin/login';
+      return;
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json().catch(() => ({}));
+  }
+
+  async function loadDashboard() {
+    const app = document.getElementById('app');
+    try {
+      const [me, stats, payments] = await Promise.all([
+        api('/auth/admin/me'),
+        api('/admin/dashboard'),
+        api('/admin/payments'),
+      ]);
+
+      if (!me || !stats) return;
+
+      app.innerHTML = '\n        <section class="bg-navy text-white">\n          <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">\n            <div>\n              <p class="font-display uppercase tracking-widest text-brand-bright text-xs sm:text-sm mb-2">Dashboard Admin</p>\n              <h1 class="font-display font-semibold text-2xl sm:text-3xl">' + (stats.data.event_name || 'Dashboard') + '</h1>\n              <p class="text-white/50 text-sm mt-1">Halo, ' + (me.data.user.name || 'Admin') + ' — kelola event, tim, dan pantau transaksi.</p>\n            </div>\n            <div class="flex flex-wrap gap-2">\n              <a href="/events" class="px-4 py-2 rounded border border-white/20 hover:border-white/40 transition-colors font-display uppercase tracking-wide text-xs">\n                Situs Publik\n              </a>\n              <button onclick="logout()" class="px-4 py-2 rounded border border-red-400/40 text-red-300 hover:border-red-400 transition-colors font-display uppercase tracking-wide text-xs">\n                Logout\n              </button>\n            </div>\n          </div>\n        </section>\n\n        <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">\n          <!-- Stats -->\n          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">\n            <div class="bg-white rounded-xl border border-gray-200 p-5">\n              <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Total Vote</p>\n              <p class="font-score text-3xl text-brand" id="stat-votes">' + (stats.data.votes || 0).toLocaleString('id-ID') + '</p>\n            </div>\n            <div class="bg-white rounded-xl border border-gray-200 p-5">\n              <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Tim</p>\n              <p class="font-score text-3xl text-navy" id="stat-teams">' + (stats.data.teams || 0) + '</p>\n            </div>\n            <div class="bg-white rounded-xl border border-gray-200 p-5">\n              <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Transaksi Sukses</p>\n              <p class="font-score text-3xl text-navy" id="stat-success">' + (stats.data.successful_payments || 0) + '</p>\n            </div>\n            <div class="bg-white rounded-xl border border-gray-200 p-5">\n              <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Total Dana (Rp)</p>\n              <p class="font-score text-3xl text-navy" id="stat-amount">' + (stats.data.total_amount || 0).toLocaleString('id-ID') + '</p>\n            </div>\n          </div>\n\n          <!-- Actions -->\n          <div class="flex flex-wrap gap-3 mb-8">\n            <a href="/api/v1/admin/exports/results?event_id=' + (stats.data.current_event_id || '') + '" target="_blank"\n               class="px-5 py-2.5 rounded bg-brand hover:bg-brand-bright text-white transition-colors font-display uppercase tracking-wide text-sm">\n              Export Hasil (Excel)\n            </a>\n            <a href="/api/v1/admin/exports/payments?event_id=' + (stats.data.current_event_id || '') + '" target="_blank"\n               class="px-5 py-2.5 rounded border border-gray-300 text-gray-600 hover:border-gray-400 transition-colors font-display uppercase tracking-wide text-sm">\n              Export Transaksi (Excel)\n            </a>\n          </div>\n\n          <!-- Recent payments -->\n          <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">\n            <div class="px-5 py-4 border-b border-gray-100">\n              <h2 class="font-display font-semibold text-lg text-navy">Transaksi Terbaru</h2>\n            </div>\n            <div class="overflow-x-auto">\n              <table class="w-full text-sm">\n                <thead>\n                  <tr class="text-left text-xs text-gray-400 uppercase tracking-wide border-b border-gray-100">\n                    <th class="px-5 py-3">Invoice</th>\n                    <th class="px-5 py-3">Tim</th>\n                    <th class="px-5 py-3">Paket</th>\n                    <th class="px-5 py-3 text-right">Total</th>\n                    <th class="px-5 py-3 text-right">Vote</th>\n                    <th class="px-5 py-3">Status</th>\n                    <th class="px-5 py-3">Waktu</th>\n                  </tr>\n                </thead>\n                <tbody id="payments-body">\n                  ' + renderPayments(payments.data || []) + '\n                </tbody>\n              </table>\n            </div>\n          </div>\n        </section>\n      ');
+
+    } catch (e) {
+      app.innerHTML = '<div class="p-10 text-center text-red-600">Gagal memuat dashboard: ' + e.message + '</div>';
+    }
+  }
+
+  function renderPayments(list) {
+    if (!list.length) return '<tr><td colspan="7" class="px-5 py-8 text-center text-gray-400 text-sm">Belum ada transaksi.</td></tr>';
+    return list.map(function(p) {
+      var statusClass = p.status === 'SUCCESS' ? 'bg-emerald-50 text-emerald-600' : p.status === 'PENDING' ? 'bg-amber-50 text-amber-600' : 'bg-gray-100 text-gray-500';
+      return '<tr class="border-b border-gray-50 last:border-0">' +
+        '<td class="px-5 py-3 font-mono text-xs text-gray-500">' + p.id + '</td>' +
+        '<td class="px-5 py-3 font-medium text-navy">' + (p.team_name || '') + '</td>' +
+        '<td class="px-5 py-3 text-gray-500">' + (p.package || '') + '</td>' +
+        '<td class="px-5 py-3 text-right font-score text-navy">Rp ' + (p.amount || 0).toLocaleString('id-ID') + '</td>' +
+        '<td class="px-5 py-3 text-right font-score text-brand">' + (p.votes || 0) + '</td>' +
+        '<td class="px-5 py-3"><span class="inline-block px-2.5 py-1 rounded-full text-xs font-medium ' + statusClass + '">' + (p.status || '') + '</span></td>' +
+        '<td class="px-5 py-3 text-xs text-gray-400">' + (p.created_at ? new Date(p.created_at).toLocaleString('id-ID') : '') + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  window.logout = function() {
+    setToken('');
+    window.location.href = '/admin/login';
+  };
+
+  loadDashboard();
+})();
+</script>
+
+
+<!-- Alpine.js moved here to ensure it runs after all other scripts are defined -->
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</body>
+</html>

@@ -72,6 +72,16 @@ async def list_vote_packages(event_id: str, session: AsyncSession = Depends(get_
     return ok([VotePackageOut.model_validate(p).model_dump() for p in packages])
 
 
+@router.get("/events/{event_id}/donors")
+async def list_donors(
+    event_id: str,
+    session: AsyncSession = Depends(get_db),
+):
+    await event_service.get_event_or_404(session, event_id)
+    payload = await event_service.build_donors(session, event_id)
+    return ok(payload)
+
+
 @router.get("/leaderboard")
 async def leaderboard(
     event_id: str = Query(..., description="ID event"),

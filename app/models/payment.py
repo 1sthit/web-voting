@@ -54,13 +54,13 @@ class Payment(TimestampMixin, UUIDMixin, Base):
     votes: Mapped[int] = mapped_column(Integer, nullable=False)
     vote_snapshot: Mapped[dict] = mapped_column(JSON, nullable=False)
     status: Mapped[PaymentStatus] = mapped_column(
-        Enum(PaymentStatus, name="payment_status"), default=PaymentStatus.PENDING, nullable=False, index=True
+        Enum(PaymentStatus, name="payment_status", create_type=False), default=PaymentStatus.PENDING, nullable=False, index=True
     )
     payment_gateway: Mapped[PaymentGateway] = mapped_column(
-        Enum(PaymentGateway, name="payment_gateway"), default=PaymentGateway.MIDTRANS, nullable=False
+        Enum(PaymentGateway, name="payment_gateway", create_type=False), default=PaymentGateway.MIDTRANS, nullable=False
     )
     payment_channel: Mapped[Optional[PaymentChannel]] = mapped_column(
-        Enum(PaymentChannel, name="payment_channel"), nullable=True
+        Enum(PaymentChannel, name="payment_channel", create_type=False), nullable=True
     )
     currency: Mapped[str] = mapped_column(String(3), default="IDR", nullable=False)
     signature_key: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)

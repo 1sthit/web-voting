@@ -11,6 +11,10 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl) {
     },
 
     qty: 1,
+    step: 1,
+    error: '',
+    phoneError: '',
+    isLoading: false,
 
     showQrModal: false,
     showSuccessModal: false,
@@ -19,6 +23,22 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl) {
 
     createPaymentUrl,
     paymentStatusUrl,
+
+    get isVotingOpen() {
+      if (!this.event) return false;
+      const now = new Date();
+      const opensAt = this.event.opens_at ? new Date(this.event.opens_at) : null;
+      const closesAt = this.event.closes_at ? new Date(this.event.closes_at) : null;
+      if (opensAt && now < opensAt) return false;
+      if (closesAt && now > closesAt) return false;
+      return true;
+    },
+
+    get votingStatus() {
+      if (!this.event) return 'closed';
+      if (!this.isVotingOpen) return 'closed';
+      return 'open';
+    },
 
     // =========================
     // INIT
@@ -46,6 +66,10 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl) {
     // =========================
     // FORMAT
     // =========================
+    calculateTotal() {
+      return;
+    },
+
     formatCurrency(amount) {
       return new Intl.NumberFormat('id-ID', {
         style: 'currency',
@@ -100,9 +124,10 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl) {
         event_id: this.event?.id,
         team_id: this.team?.id,
         qty: this.qty,
-        voter_name: this.voter.name,
-        voter_email: this.voter.email,
-        voter_phone: `+62${this.voter.phone}`,
+        supporter_name: this.voter.name,
+        supporter_email: this.voter.email,
+        supporter_phone: `+62${this.voter.phone}`,
+        is_anonymous: false,
       };
 
       try {
@@ -139,7 +164,7 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl) {
     startPolling() {
       this.pollInterval = setInterval(async () => {
         try {
-          const res = await fetch(`${this.paymentStatusUrl}/${this.payment.id}`);
+          const res = await fetch(`${this.paymentStatusUrl}/${this.payment.id}/status`);
           const data = await res.json();
 
           if (data.data.status === 'SUCCESS') {

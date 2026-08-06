@@ -89,8 +89,11 @@ async def list_payments(
 
 
 @router.get("/audit-logs")
-async def list_audit_logs(session: AsyncSession = Depends(get_db)):
-    logs = await audit_repo.list_audit_logs(session, limit=200)
+async def list_audit_logs(
+    action: str | None = Query(default=None),
+    session: AsyncSession = Depends(get_db),
+):
+    logs = await audit_repo.list_audit_logs(session, limit=200, action=action)
     return ok(
         [
             {
@@ -107,6 +110,46 @@ async def list_audit_logs(session: AsyncSession = Depends(get_db)):
             for log in logs
         ]
     )
+
+
+@router.get("/settings")
+async def get_settings(session: AsyncSession = Depends(get_db)):
+    from app.repositories import system_settings as system_settings_repo
+    settings = await system_settings_repo.get_bulk(session, [
+        "maintenance_mode",
+        "leaderboard_refresh",
+        "queue_limit",
+        "cloudflare_enabled",
+        "site_name",
+        "admin_email",
+        "timezone",
+        "currency",
+    ])
+    return ok(settings)
+
+
+@router.put("/settings")
+async def update_settings(request: Request, session: AsyncSession = Depends(get_db)):
+    body = await request.json()
+    from app.repositories import system_settings as system_settings_repo
+    allowed_keys = ["site_name", "admin_email", "timezone", "currency"]
+    for key in allowed_keys:
+        if key in body:
+            await system_settings_repo.set(session, key, str(body[key]))
+    await session.commit()
+    return ok(message="Settings updated")
+
+
+@router.put("/settings/system")
+async def update_system_settings(request: Request, session: AsyncSession = Depends(get_db)):
+    body = await request.json()
+    from app.repositories import system_settings as system_settings_repo
+    allowed_keys = ["maintenance_mode", "cloudflare_enabled", "queue_limit", "leaderboard_refresh"]
+    for key in allowed_keys:
+        if key in body:
+            await system_settings_repo.set(session, key, str(body[key]))
+    await session.commit()
+    return ok(message="System settings updated")
 
 
 @router.get("/exports/results")

@@ -39,7 +39,9 @@ async def create_audit_log(
     return log
 
 
-async def list_audit_logs(session: AsyncSession, limit: int = 100) -> Sequence[AuditLog]:
+async def list_audit_logs(session: AsyncSession, limit: int = 100, action: Optional[str] = None) -> Sequence[AuditLog]:
     stmt = select(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit)
+    if action:
+        stmt = stmt.where(AuditLog.action == action)
     result = await session.execute(stmt)
     return result.scalars().all()

@@ -25,7 +25,7 @@ class QueueSession(TimestampMixin, SoftDeleteMixin, UUIDMixin, Base):
     session_token: Mapped[str] = mapped_column(String(64), nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[QueueStatus] = mapped_column(
-        Enum(QueueStatus, name="queue_status"), default=QueueStatus.WAITING, nullable=False, index=True
+        Enum(QueueStatus, name="queue_status", create_type=False), default=QueueStatus.WAITING, nullable=False, index=True
     )
     entered_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False

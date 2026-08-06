@@ -6,6 +6,7 @@ Usage:
     python -m app.seeds run admin --email admin@domain.com --password rahasia
     python -m app.seeds run all
 """
+
 import argparse
 import asyncio
 import logging
@@ -17,10 +18,26 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command")
 
     run = sub.add_parser("run", help="Jalankan seed")
-    run.add_argument("target", choices=["demo", "admin", "all"], help="Target seed")
-    run.add_argument("--email", default="admin@panitia.id", help="Admin email (untuk target admin)")
-    run.add_argument("--password", default="admin12345", help="Admin password (untuk target admin)")
-    run.add_argument("--name", default="Panitia Admin", help="Admin name (untuk target admin)")
+    run.add_argument(
+        "target",
+        choices=["demo", "admin", "all"],
+        help="Target seed",
+    )
+    run.add_argument(
+        "--email",
+        default="admin@panitia.id",
+        help="Admin email (untuk target admin)",
+    )
+    run.add_argument(
+        "--password",
+        default="admin12345",
+        help="Admin password (untuk target admin)",
+    )
+    run.add_argument(
+        "--name",
+        default="Panitia Admin",
+        help="Admin name (untuk target admin)",
+    )
 
     args = parser.parse_args(argv)
 
@@ -28,25 +45,42 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 0
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+    )
 
-    if args.target in ("demo", "all"):
-        asyncio.run(_seed_demo())
-
-    if args.target in ("admin", "all"):
-        asyncio.run(_seed_admin(args.email, args.password, args.name))
+    asyncio.run(_run(args))
 
     return 0
 
 
+async def _run(args) -> None:
+    if args.target in ("demo", "all"):
+        await _seed_demo()
+
+    if args.target in ("admin", "all"):
+        await _seed_admin(
+            email=args.email,
+            password=args.password,
+            name=args.name,
+        )
+
+
 async def _seed_demo() -> None:
     from app.seeds.demo import seed_demo
+
     await seed_demo()
 
 
 async def _seed_admin(email: str, password: str, name: str) -> None:
     from app.seeds.admin import seed_admin
-    await seed_admin(email=email, password=password, name=name)
+
+    await seed_admin(
+        email=email,
+        password=password,
+        name=name,
+    )
 
 
 if __name__ == "__main__":

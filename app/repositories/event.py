@@ -1,9 +1,10 @@
 """
 Event repository — all DB queries for events live here (no business logic).
 """
+from datetime import datetime, timezone
 from typing import Optional, Sequence
 
-from sqlalchemy import select
+from sqlalchemy import select, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.event import Event
@@ -21,10 +22,22 @@ async def get_by_slug(session: AsyncSession, slug: str) -> Optional[Event]:
 
 
 async def get_active_event(session: AsyncSession) -> Optional[Event]:
-    """Most recently created event with voting_open status."""
+    """Most recently created event with voting open status or current voting window."""
+    now = datetime.now(timezone.utc)
     stmt = (
         select(Event)
-        .where(Event.status == EventStatus.VOTING_OPEN, Event.deleted_at.is_(None))
+        .where(
+            Event.deleted_at.is_(None),
+            or_(
+                Event.status == EventStatus.VOTING_OPEN,
+                and_(
+                    Event.opens_at.is_not(None),
+                    Event.closes_at.is_not(None),
+                    Event.opens_at <= now,
+                    Event.closes_at >= now,
+                ),
+            ),
+        )
         .order_by(Event.created_at.desc())
         .limit(1)
     )

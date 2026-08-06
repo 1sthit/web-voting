@@ -2,7 +2,7 @@
 Event model — one row per competition/event.
 Status lifecycle: Draft → Published → Voting Open → Voting Closed → Finished → Archived.
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from sqlalchemy import DateTime, Enum, Integer, String, Text
@@ -29,7 +29,7 @@ class Event(TimestampMixin, SoftDeleteMixin, UUIDMixin, Base):
     price_per_vote: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     max_vote_per_transaction: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     status: Mapped[EventStatus] = mapped_column(
-        Enum(EventStatus, name="event_status"),
+        Enum(EventStatus, name="event_status", create_type=False),
         default=EventStatus.DRAFT,
         nullable=False,
         index=True,
@@ -44,6 +44,18 @@ class Event(TimestampMixin, SoftDeleteMixin, UUIDMixin, Base):
         back_populates="event", cascade="all, delete-orphan"
     )
 
+    def _is_within_voting_window(self, now: datetime) -> bool:
+        if self.opens_at and now < self.opens_at:
+            return False
+        if self.closes_at and now > self.closes_at:
+            return False
+        return True
+
     @property
     def is_voting_open(self) -> bool:
-        return self.status == EventStatus.VOTING_OPEN
+        now = datetime.now(timezone.utc)
+        if self.status == EventStatus.VOTING_OPEN:
+            return self._is_within_voting_window(now)
+        if self.opens_at is not None or self.closes_at is not None:
+            return self._is_within_voting_window(now)
+        return False

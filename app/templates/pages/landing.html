@@ -31,7 +31,7 @@
 
     <!-- Live scoreboard preview top 3 -->
     {% if leaderboard %}
-    <div x-data="scoreboard({{ leaderboard | tojson }}, { live: false })" class="bg-navy-800 rounded-2xl border border-white/10 p-5 sm:p-6">
+    <div x-data='scoreboard({{ leaderboard | tojson }}, { live: false })' class="bg-navy-800 rounded-2xl border border-white/10 p-5 sm:p-6">
       <div class="flex items-center justify-between mb-5">
         <p class="font-display uppercase tracking-widest text-xs text-white/40">Top 3 Sementara</p>
         <span class="flex items-center gap-1.5 text-xs text-white/40">

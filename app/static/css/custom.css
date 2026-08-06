@@ -10,3 +10,6 @@ input[type="number"]::-webkit-inner-spin-button {
 input[type="number"] {
   -moz-appearance: textfield; /* Firefox */
 }
+
+/* Alpine.js x-cloak — hide elements until Alpine initializes */
+[x-cloak] { display: none !important; }

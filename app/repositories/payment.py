@@ -49,6 +49,23 @@ async def list_payments(
     return result.scalars().all()
 
 
+async def list_successful_payments(
+    session: AsyncSession,
+    event_id: Optional[str] = None,
+    limit: int = 5000,
+) -> Sequence[Payment]:
+    stmt = (
+        select(Payment)
+        .where(Payment.status.in_([PaymentStatus.SUCCESS, PaymentStatus.SETTLED]))
+        .order_by(Payment.created_at.desc())
+        .limit(limit)
+    )
+    if event_id:
+        stmt = stmt.where(Payment.event_id == event_id)
+    result = await session.execute(stmt)
+    return result.scalars().all()
+
+
 async def list_by_status(
     session: AsyncSession, status: PaymentStatus, limit: int = 100
 ) -> Sequence[Payment]:

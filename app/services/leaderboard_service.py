@@ -32,9 +32,14 @@ async def build_leaderboard(
                 "school": team.school,
                 "votes": votes,
                 "trend": trend,
+                "logo_url": getattr(team, "logo_url", None),
             }
         )
-    return {"event_id": event_id, "entries": entries, "updated_at": datetime.now(timezone.utc)}
+    return {
+        "event_id": event_id,
+        "entries": entries,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 async def refresh_team_ranks(session: AsyncSession, event_id: str) -> None:

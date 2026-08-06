@@ -55,7 +55,7 @@
       <p class="font-display font-medium text-navy mb-0.5">{{ team.name }}</p>
       <p class="text-sm text-gray-400 mb-5">{{ team.school }}</p>
 
-      {% if event.status_code == 'voting_open' %}
+      {% if event.is_voting_open %}
       <a href="/events/{{ event.id }}/vote/{{ team.id }}"
          class="mt-auto text-center px-4 py-2.5 rounded-lg bg-brand hover:bg-brand-bright text-white transition-colors font-display uppercase tracking-wide text-sm">
         Vote Tim Ini

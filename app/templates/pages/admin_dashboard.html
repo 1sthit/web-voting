@@ -2,10 +2,140 @@
 {% block title %}Dashboard Admin - Web Voting Championship{% endblock %}
 
 {% block content %}
-<div id="app" class="min-h-screen bg-gray-50">
-  <!-- Shell: JS will populate everything -->
-  <div class="flex items-center justify-center min-h-[50vh]">
-    <p class="text-gray-400 text-sm">Memuat dashboard...</p>
+<div class="flex h-screen overflow-hidden bg-gray-100">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar"
+    class="fixed md:static z-50 w-64 bg-slate-900 text-white p-6 space-y-6 h-full transform -translate-x-full md:translate-x-0 transition duration-300">
+
+    <h2 class="text-2xl font-bold tracking-tight">VOTEPRO</h2>
+
+    <nav class="space-y-1 text-sm">
+      <a href="/admin" class="menu-item block px-3 py-2 rounded-lg bg-slate-800 text-white transition duration-200">Dashboard</a>
+      <a href="/admin/events" class="menu-item block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-800 hover:text-white transition duration-200">Events</a>
+      <a href="/admin/transactions" class="menu-item block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-800 hover:text-white transition duration-200">Transactions</a>
+      <a href="/admin/audit-logs" class="menu-item block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-800 hover:text-white transition duration-200">Audit Logs</a>
+      <a href="/admin/settings" class="menu-item block px-3 py-2 rounded-lg text-gray-300 hover:bg-slate-800 hover:text-white transition duration-200">Settings</a>
+    </nav>
+
+  </aside>
+
+  <!-- OVERLAY -->
+  <div id="overlay"
+    onclick="toggleSidebar()"
+    class="fixed inset-0 bg-black/30 hidden md:hidden">
+  </div>
+
+  <!-- MAIN -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- TOPBAR -->
+    <header class="bg-white px-6 py-4 flex justify-between items-center shadow-sm">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleSidebar()" class="md:hidden text-xl">Menu</button>
+        <h1 class="text-lg font-semibold text-gray-800">Dashboard</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-gray-300 rounded-full"></div>
+        <span class="text-sm font-medium text-gray-700">Admin</span>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="p-6 space-y-6 overflow-y-auto">
+
+      <!-- LOADING STATE -->
+      <div id="loading-state" class="flex items-center justify-center min-h-[50vh]">
+        <p class="text-gray-400 text-sm">Memuat dashboard...</p>
+      </div>
+
+      <!-- DASHBOARD CONTENT (hidden until loaded) -->
+      <div id="dashboard-content" class="hidden space-y-6">
+
+        <!-- EVENT SUMMARY -->
+        <div class="bg-white rounded-xl p-6 shadow-sm">
+          <div class="flex justify-between items-start">
+            <div>
+              <h2 class="text-lg font-semibold text-gray-800" id="event-name"></h2>
+              <p class="text-sm text-gray-500">Active Event</p>
+            </div>
+            <span class="text-xs bg-green-100 text-green-600 px-3 py-1 rounded-full" id="event-status">
+              Active
+            </span>
+          </div>
+        </div>
+
+        <!-- STATS -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-xl shadow-sm">
+            <p class="text-sm text-gray-500">Total Vote</p>
+            <h2 class="text-2xl font-bold mt-1 text-gray-800" id="stat-votes">0</h2>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm">
+            <p class="text-sm text-gray-500">Tim</p>
+            <h2 class="text-2xl font-bold mt-1 text-gray-800" id="stat-teams">0</h2>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm">
+            <p class="text-sm text-gray-500">Transaksi Sukses</p>
+            <h2 class="text-2xl font-bold mt-1 text-gray-800" id="stat-success">0</h2>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm">
+            <p class="text-sm text-gray-500">Total Dana (Rp)</p>
+            <h2 class="text-2xl font-bold mt-1 text-gray-800" id="stat-amount">0</h2>
+          </div>
+        </div>
+
+        <!-- EXPORT ACTIONS -->
+        <div class="flex flex-wrap gap-3">
+          <a id="export-results" href="#" target="_blank"
+            class="px-5 py-2.5 rounded bg-blue-600 hover:bg-blue-700 text-white transition-colors text-sm font-medium">
+            Export Hasil (Excel)
+          </a>
+          <a id="export-payments" href="#" target="_blank"
+            class="px-5 py-2.5 rounded border border-gray-300 text-gray-600 hover:border-gray-400 transition-colors text-sm font-medium">
+            Export Transaksi (Excel)
+          </a>
+        </div>
+
+        <!-- TRANSACTION TABLE -->
+        <div class="bg-white rounded-xl shadow-sm p-6">
+          <h2 class="font-semibold mb-4 text-gray-800">Transaksi Terbaru</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-left text-gray-500 border-b">
+                  <th class="pb-2">Invoice</th>
+                  <th>Tim</th>
+                  <th>Paket</th>
+                  <th class="text-right">Total</th>
+                  <th class="text-right">Vote</th>
+                  <th>Status</th>
+                  <th>Waktu</th>
+                </tr>
+              </thead>
+              <tbody id="payments-body">
+                <tr>
+                  <td colspan="7" class="py-8 text-center text-gray-400 text-sm">Belum ada transaksi.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ERROR STATE -->
+      <div id="error-state" class="hidden">
+        <div class="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+          <p class="text-red-600 text-sm" id="error-message">Gagal memuat dashboard</p>
+          <button onclick="loadDashboard()" class="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700">
+            Coba Lagi
+          </button>
+        </div>
+      </div>
+
+    </main>
+
   </div>
 </div>
 {% endblock %}
@@ -41,8 +171,21 @@
     return res.json().catch(() => ({}));
   }
 
+  function showId(el) {
+    const e = document.getElementById(el);
+    if (e) e.classList.remove('hidden');
+  }
+
+  function hideId(el) {
+    const e = document.getElementById(el);
+    if (e) e.classList.add('hidden');
+  }
+
   async function loadDashboard() {
-    const app = document.getElementById('app');
+    hideId('error-state');
+    showId('loading-state');
+    hideId('dashboard-content');
+
     try {
       const [me, stats, payments] = await Promise.all([
         api('/auth/admin/me'),
@@ -50,34 +193,77 @@
         api('/admin/payments'),
       ]);
 
-      if (!me || !stats) return;
+      if (!me || !stats) {
+        throw new Error('Gagal memuat data dashboard');
+      }
 
-      app.innerHTML = '\n        <section class="bg-navy text-white">\n          <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">\n            <div>\n              <p class="font-display uppercase tracking-widest text-brand-bright text-xs sm:text-sm mb-2">Dashboard Admin</p>\n              <h1 class="font-display font-semibold text-2xl sm:text-3xl">' + (stats.data.event_name || 'Dashboard') + '</h1>\n              <p class="text-white/50 text-sm mt-1">Halo, ' + (me.data.user.name || 'Admin') + ' — kelola event, tim, dan pantau transaksi.</p>\n            </div>\n            <div class="flex flex-wrap gap-2">\n              <a href="/events" class="px-4 py-2 rounded border border-white/20 hover:border-white/40 transition-colors font-display uppercase tracking-wide text-xs">\n                Situs Publik\n              </a>\n              <button onclick="logout()" class="px-4 py-2 rounded border border-red-400/40 text-red-300 hover:border-red-400 transition-colors font-display uppercase tracking-wide text-xs">\n                Logout\n              </button>\n            </div>\n          </div>\n        </section>\n\n        <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">\n          <!-- Stats -->\n          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">\n            <div class="bg-white rounded-xl border border-gray-200 p-5">\n              <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Total Vote</p>\n              <p class="font-score text-3xl text-brand" id="stat-votes">' + (stats.data.votes || 0).toLocaleString('id-ID') + '</p>\n            </div>\n            <div class="bg-white rounded-xl border border-gray-200 p-5">\n              <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Tim</p>\n              <p class="font-score text-3xl text-navy" id="stat-teams">' + (stats.data.teams || 0) + '</p>\n            </div>\n            <div class="bg-white rounded-xl border border-gray-200 p-5">\n              <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Transaksi Sukses</p>\n              <p class="font-score text-3xl text-navy" id="stat-success">' + (stats.data.successful_payments || 0) + '</p>\n            </div>\n            <div class="bg-white rounded-xl border border-gray-200 p-5">\n              <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Total Dana (Rp)</p>\n              <p class="font-score text-3xl text-navy" id="stat-amount">' + (stats.data.total_amount || 0).toLocaleString('id-ID') + '</p>\n            </div>\n          </div>\n\n          <!-- Actions -->\n          <div class="flex flex-wrap gap-3 mb-8">\n            <a href="/api/v1/admin/exports/results?event_id=' + (stats.data.current_event_id || '') + '" target="_blank"\n               class="px-5 py-2.5 rounded bg-brand hover:bg-brand-bright text-white transition-colors font-display uppercase tracking-wide text-sm">\n              Export Hasil (Excel)\n            </a>\n            <a href="/api/v1/admin/exports/payments?event_id=' + (stats.data.current_event_id || '') + '" target="_blank"\n               class="px-5 py-2.5 rounded border border-gray-300 text-gray-600 hover:border-gray-400 transition-colors font-display uppercase tracking-wide text-sm">\n              Export Transaksi (Excel)\n            </a>\n          </div>\n\n          <!-- Recent payments -->\n          <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">\n            <div class="px-5 py-4 border-b border-gray-100">\n              <h2 class="font-display font-semibold text-lg text-navy">Transaksi Terbaru</h2>\n            </div>\n            <div class="overflow-x-auto">\n              <table class="w-full text-sm">\n                <thead>\n                  <tr class="text-left text-xs text-gray-400 uppercase tracking-wide border-b border-gray-100">\n                    <th class="px-5 py-3">Invoice</th>\n                    <th class="px-5 py-3">Tim</th>\n                    <th class="px-5 py-3">Paket</th>\n                    <th class="px-5 py-3 text-right">Total</th>\n                    <th class="px-5 py-3 text-right">Vote</th>\n                    <th class="px-5 py-3">Status</th>\n                    <th class="px-5 py-3">Waktu</th>\n                  </tr>\n                </thead>\n                <tbody id="payments-body">\n                  ' + renderPayments(payments.data || []) + '\n                </tbody>\n              </table>\n            </div>\n          </div>\n        </section>\n      ');
+      // Update event summary
+      const eventName = stats.data?.event_name || '';
+      document.getElementById('event-name').textContent = eventName;
+      document.getElementById('event-status').textContent = 'Active';
+      document.getElementById('event-status').className = 'text-xs bg-green-100 text-green-600 px-3 py-1 rounded-full';
 
+      // Update stats
+      document.getElementById('stat-votes').textContent = (stats.data?.votes || 0).toLocaleString('id-ID');
+      document.getElementById('stat-teams').textContent = (stats.data?.teams || 0).toLocaleString('id-ID');
+      document.getElementById('stat-success').textContent = (stats.data?.successful_payments || 0).toLocaleString('id-ID');
+      document.getElementById('stat-amount').textContent = (stats.data?.total_amount || 0).toLocaleString('id-ID');
+
+      // Update export links
+      const eventId = stats.data?.current_event_id || '';
+      document.getElementById('export-results').href = '/api/v1/admin/exports/results?event_id=' + eventId;
+      document.getElementById('export-payments').href = '/api/v1/admin/exports/payments?event_id=' + eventId;
+
+      // Update payments table
+      const tbody = document.getElementById('payments-body');
+      const list = payments.data || [];
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-gray-400 text-sm">Belum ada transaksi.</td></tr>';
+      } else {
+        tbody.innerHTML = list.map(function(p) {
+          var statusClass = p.status === 'SUCCESS' ? 'text-green-600' : p.status === 'PENDING' ? 'text-amber-600' : 'text-gray-500';
+          var statusLabel = p.status === 'SUCCESS' ? 'Success' : p.status === 'PENDING' ? 'Pending' : p.status;
+          return '<tr class="border-b last:border-0">' +
+            '<td class="py-3 font-mono text-xs text-gray-500">' + p.id + '</td>' +
+            '<td class="py-3 font-medium text-gray-800">' + (p.team_name || '') + '</td>' +
+            '<td class="py-3 text-gray-500">' + (p.package || '') + '</td>' +
+            '<td class="py-3 text-right font-medium text-gray-800">Rp ' + (p.amount || 0).toLocaleString('id-ID') + '</td>' +
+            '<td class="py-3 text-right font-medium text-blue-600">' + (p.votes || 0) + '</td>' +
+            '<td class="py-3 ' + statusClass + ' font-medium">' + statusLabel + '</td>' +
+            '<td class="py-3 text-xs text-gray-400">' + (p.created_at ? new Date(p.created_at).toLocaleString('id-ID') : '') + '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      hideId('loading-state');
+      showId('dashboard-content');
     } catch (e) {
-      app.innerHTML = '<div class="p-10 text-center text-red-600">Gagal memuat dashboard: ' + e.message + '</div>';
+      hideId('loading-state');
+      document.getElementById('error-message').textContent = 'Gagal memuat dashboard: ' + e.message;
+      showId('error-state');
     }
-  }
-
-  function renderPayments(list) {
-    if (!list.length) return '<tr><td colspan="7" class="px-5 py-8 text-center text-gray-400 text-sm">Belum ada transaksi.</td></tr>';
-    return list.map(function(p) {
-      var statusClass = p.status === 'SUCCESS' ? 'bg-emerald-50 text-emerald-600' : p.status === 'PENDING' ? 'bg-amber-50 text-amber-600' : 'bg-gray-100 text-gray-500';
-      return '<tr class="border-b border-gray-50 last:border-0">' +
-        '<td class="px-5 py-3 font-mono text-xs text-gray-500">' + p.id + '</td>' +
-        '<td class="px-5 py-3 font-medium text-navy">' + (p.team_name || '') + '</td>' +
-        '<td class="px-5 py-3 text-gray-500">' + (p.package || '') + '</td>' +
-        '<td class="px-5 py-3 text-right font-score text-navy">Rp ' + (p.amount || 0).toLocaleString('id-ID') + '</td>' +
-        '<td class="px-5 py-3 text-right font-score text-brand">' + (p.votes || 0) + '</td>' +
-        '<td class="px-5 py-3"><span class="inline-block px-2.5 py-1 rounded-full text-xs font-medium ' + statusClass + '">' + (p.status || '') + '</span></td>' +
-        '<td class="px-5 py-3 text-xs text-gray-400">' + (p.created_at ? new Date(p.created_at).toLocaleString('id-ID') : '') + '</td>' +
-      '</tr>';
-    }).join('');
   }
 
   window.logout = function() {
     setToken('');
     window.location.href = '/admin/login';
+  };
+
+  // SIDEBAR TOGGLE
+  window.toggleSidebar = function() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const isOpen = sidebar.classList.contains('translate-x-0');
+
+    if (isOpen) {
+      sidebar.classList.remove('translate-x-0');
+      sidebar.classList.add('-translate-x-full');
+      overlay.classList.add('hidden');
+    } else {
+      sidebar.classList.remove('-translate-x-full');
+      sidebar.classList.add('translate-x-0');
+      overlay.classList.remove('hidden');
+    }
   };
 
   loadDashboard();
