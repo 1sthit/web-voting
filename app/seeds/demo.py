@@ -3,13 +3,17 @@ Seed: demo event, teams, vote packages, and system settings.
 Intended for development / staging only.
 """
 import logging
+import secrets
 from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import async_session
 from app.enums.event_status import EventStatus
+from app.enums.payment_gateway import PaymentGateway
+from app.enums.payment_status import PaymentStatus
 from app.models.event import Event
+from app.models.payment import Payment
 from app.models.system_settings import SystemSettings
 from app.models.team import Team
 from app.models.vote_package import VotePackage
@@ -19,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 DEMO_EVENT = {
     "name": "Kompetisi Band Antar Sekolah 2026",
-    "slug": "kompetisi-band-2026",
+    "slug": f"kompetisi-band-2026-{secrets.token_hex(3)}",
     "description": (
         "Dukung band favoritmu dan bantu mereka naik ke puncak papan peringkat. "
         "Setiap suara berasal dari pembayaran yang terverifikasi — transparan dan bisa diaudit."
@@ -53,6 +57,20 @@ SYSTEM_SETTINGS = [
     {"key": "cloudflare_enabled", "value": "false", "description": "Cloudflare protection enabled"},
 ]
 
+DEMO_PAYMENTS = [
+    {"supporter_name": "Andi Wijaya", "team_idx": 0, "amount": 1000000, "votes": 120, "qty": 10, "pkg_code": "gold", "pkg_label": "Gold", "days_ago": 5, "hours_ago": 2},
+    {"supporter_name": "Andi Wijaya", "team_idx": 0, "amount": 800000, "votes": 96, "qty": 8, "pkg_code": "gold", "pkg_label": "Gold", "days_ago": 3, "hours_ago": 4},
+    {"supporter_name": "Andi Wijaya", "team_idx": 0, "amount": 700000, "votes": 70, "qty": 7, "pkg_code": "gold", "pkg_label": "Gold", "days_ago": 1, "hours_ago": 1},
+    {"supporter_name": "Budi Santoso", "team_idx": 1, "amount": 1000000, "votes": 120, "qty": 10, "pkg_code": "gold", "pkg_label": "Gold", "days_ago": 4, "hours_ago": 3},
+    {"supporter_name": "Budi Santoso", "team_idx": 1, "amount": 800000, "votes": 80, "qty": 8, "pkg_code": "gold", "pkg_label": "Gold", "days_ago": 2, "hours_ago": 5},
+    {"supporter_name": "Citra Dewi", "team_idx": 2, "amount": 3200000, "votes": 320, "qty": 32, "pkg_code": "gold", "pkg_label": "Gold", "days_ago": 6, "hours_ago": 1},
+    {"supporter_name": "Dina Rahayu", "team_idx": 3, "amount": 750000, "votes": 75, "qty": 15, "pkg_code": "silver", "pkg_label": "Silver", "days_ago": 2, "hours_ago": 2},
+    {"supporter_name": "Eka Putri", "team_idx": 4, "amount": 700000, "votes": 70, "qty": 7, "pkg_code": "gold", "pkg_label": "Gold", "days_ago": 3, "hours_ago": 6},
+    {"supporter_name": "Eka Putri", "team_idx": 4, "amount": 500000, "votes": 50, "qty": 5, "pkg_code": "gold", "pkg_label": "Gold", "days_ago": 1, "hours_ago": 3},
+    {"supporter_name": "Fajar Nugroho", "team_idx": 5, "amount": 500000, "votes": 50, "qty": 10, "pkg_code": "silver", "pkg_label": "Silver", "days_ago": 1, "hours_ago": 4},
+    {"supporter_name": "Gita Olivia", "team_idx": 0, "amount": 900000, "votes": 90, "qty": 18, "pkg_code": "silver", "pkg_label": "Silver", "days_ago": 2, "hours_ago": 1},
+]
+
 
 async def seed_demo() -> None:
     async with async_session() as session:
@@ -70,38 +88,79 @@ async def seed_demo() -> None:
         )
         session.add(event)
 
+        teams = []
         for i, (name, school) in enumerate(DEMO_TEAMS):
-            session.add(
-                Team(
-                    id=new_id("tm"),
-                    event_id=event_id,
-                    name=name,
-                    school=school,
-                    sort_order=i,
-                )
+            team = Team(
+                id=new_id("tm"),
+                event_id=event_id,
+                name=name,
+                school=school,
+                sort_order=i,
             )
+            teams.append(team)
+            session.add(team)
 
+        packages = []
         for pkg in DEMO_PACKAGES:
-            session.add(
-                VotePackage(
-                    id=new_id("vp"),
-                    event_id=event_id,
-                    code=pkg["code"],
-                    label=pkg["label"],
-                    price=pkg["price"],
-                    votes=pkg["votes"],
-                    bonus_votes=pkg["bonus_votes"],
-                    unit_price=pkg["unit_price"],
-                    sort_order=pkg["sort_order"],
-                )
+            package = VotePackage(
+                id=new_id("vp"),
+                event_id=event_id,
+                code=pkg["code"],
+                label=pkg["label"],
+                price=pkg["price"],
+                votes=pkg["votes"],
+                bonus_votes=pkg["bonus_votes"],
+                unit_price=pkg["unit_price"],
+                sort_order=pkg["sort_order"],
             )
+            packages.append(package)
+            session.add(package)
 
         for setting in SYSTEM_SETTINGS:
+            existing = await session.get(SystemSettings, setting["key"])
+            if not existing:
+                session.add(
+                    SystemSettings(
+                        key=setting["key"],
+                        value=setting["value"],
+                        description=setting["description"],
+                    )
+                )
+
+        await session.commit()
+
+        for payment_data in DEMO_PAYMENTS:
+            paid_at = datetime.now(timezone.utc).replace(
+                hour=10, minute=0, second=0, microsecond=0
+            )
+            paid_at = paid_at.replace(day=paid_at.day - payment_data["days_ago"])
             session.add(
-                SystemSettings(
-                    key=setting["key"],
-                    value=setting["value"],
-                    description=setting["description"],
+                Payment(
+                    team_id=teams[payment_data["team_idx"]].id,
+                    event_id=event_id,
+                    supporter_name=payment_data["supporter_name"],
+                    supporter_email=f"{payment_data['supporter_name'].lower().replace(' ', '.')}@example.com",
+                    supporter_phone="081234567890",
+                    is_anonymous=False,
+                    package_code=payment_data["pkg_code"],
+                    package_label=payment_data["pkg_label"],
+                    qty=payment_data["qty"],
+                    amount=payment_data["amount"],
+                    votes=payment_data["votes"],
+                    vote_snapshot={
+                        "unit_price": 10000,
+                        "base_votes": payment_data["votes"],
+                        "bonus_votes": 0,
+                    },
+                    status=PaymentStatus.SUCCESS,
+                    payment_gateway=PaymentGateway.MIDTRANS,
+                    payment_channel=None,
+                    currency="IDR",
+                    signature_key="dummy-signature",
+                    midtrans_order_id=f"ORDER-{new_id('ord')}",
+                    midtrans_transaction_id=f"TRX-{new_id('trx')}",
+                    paid_at=paid_at,
+                    settled_at=paid_at,
                 )
             )
 

@@ -7,39 +7,21 @@
      x-init="init()"
      x-cloak>
 
-  <!-- Hero Section -->
-  <section class="bg-slate-950 text-white relative overflow-hidden">
-    <div class="absolute inset-0 bg-gradient-to-br from-cyan-500/20 via-slate-950 to-blue-900/20"></div>
-    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 animate-fade-in">
-      <template x-if="event">
-        <div>
-          <p class="font-display uppercase tracking-widest text-cyan-400 text-xs sm:text-sm mb-3"
-             x-text="event.status || '-'"></p>
-          <h1 class="font-display font-semibold text-3xl sm:text-5xl mb-3 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
-              x-text="event.name || '-'"></h1>
-          <p class="text-slate-300 max-w-2xl leading-relaxed drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)]"
-             x-text="event.description || ''"></p>
-        </div>
-      </template>
-      <template x-if="!event">
-        <div>
-          <h1 class="font-display font-semibold text-3xl sm:text-5xl mb-3 text-white">
-            Pilih Event
-          </h1>
-          <p class="text-slate-300 max-w-2xl leading-relaxed">
-            Pilih event kompetisi yang ingin kamu dukung.
-          </p>
-        </div>
-      </template>
-    </div>
-  </section>
+  <!-- DISCOVERY MODE: /events tanpa event_id -->
+  <div x-show="!event" x-cloak>
+    <section class="bg-slate-950 text-white relative overflow-hidden">
+      <div class="absolute inset-0 bg-gradient-to-br from-cyan-500/20 via-slate-950 to-blue-900/20"></div>
+      <div class="relative max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 text-center">
+        <h1 class="font-display font-semibold text-3xl sm:text-5xl mb-3 text-white">
+          Pilihan Event
+        </h1>
+        <p class="text-slate-300 max-w-2xl mx-auto leading-relaxed">
+          Temukan kompetisi yang ingin kamu lihat atau dukung.
+        </p>
+      </div>
+    </section>
 
-  <!-- Event Selector: Card-based -->
-  <div x-show="allEvents && allEvents.length > 1" x-cloak>
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-      <h2 class="font-display font-medium text-navy text-sm uppercase tracking-wider mb-4">
-        Event Tersedia
-      </h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <template x-for="ev in allEvents" :key="ev.id">
           <div @click="switchEvent(ev)"
@@ -60,23 +42,39 @@
               <span x-show="ev.total_votes" class="text-xs text-gray-500 font-medium"
                     x-text="ev.total_votes.toLocaleString('id-ID') + ' vote'"></span>
             </div>
-            <h3 class="font-display font-semibold text-lg text-navy group-hover:text-blue-700 transition-colors"
+            <h3 class="font-display font-semibold text-lg text-navy group-hover:text-blue-700 transition-colors mb-3"
                 x-text="ev.name || '-'"></h3>
-            <p x-show="ev.description" class="mt-2 text-sm text-gray-500 line-clamp-2"
-               x-text="ev.description"></p>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-gray-500">
+              <span x-show="ev.total_teams" class="flex items-center gap-1">
+                <span>👥</span> <span x-text="ev.total_teams"></span> tim
+              </span>
+              <span x-show="ev.total_supporters" class="flex items-center gap-1">
+                <span>❤️</span> <span x-text="ev.total_supporters"></span> donatur
+              </span>
+            </div>
           </div>
         </template>
       </div>
     </div>
   </div>
 
-  <!-- Main Content: Tabs + Content -->
+  <!-- EVENT DETAIL MODE: /events?event_id=xxx -->
   <div x-show="event" x-cloak>
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
 
-      <!-- Hero Subtitle -->
+      <!-- Event Header -->
       <div class="mb-8 animate-fade-in" style="animation-delay: 50ms">
-        <h2 class="font-display font-semibold text-2xl text-navy mb-2" x-text="event.name || ''"></h2>
+        <div class="flex items-start justify-between mb-2">
+          <h2 class="font-display font-semibold text-2xl text-navy" x-text="event.name || ''"></h2>
+          <span class="px-3 py-1 rounded-full text-xs font-medium"
+                :class="event.status_code === 'VOTING_OPEN'
+                  ? 'bg-blue-100 text-blue-700'
+                  : event.status_code === 'PUBLISHED' || event.status_code === 'FINISHED' || event.status_code === 'VOTING_CLOSED'
+                    ? 'bg-gray-100 text-gray-700'
+                    : 'bg-rose-100 text-rose-700'">
+            <span x-text="event.status || '-'"></span>
+          </span>
+        </div>
         <p class="text-slate-600 max-w-2xl" x-text="event.description || ''"></p>
       </div>
 
@@ -209,43 +207,162 @@
               </div>
             </template>
             <template x-if="currentData.length > 0">
-              <div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
-                <div class="grid grid-cols-12 gap-2 px-4 py-3 border-b border-gray-100 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  <div class="col-span-1">#</div>
-                  <div class="col-span-5">Tim</div>
-                  <div class="col-span-3 text-center">Vote</div>
-                  <div class="col-span-3 text-right">Tren</div>
-                </div>
-                <div class="divide-y divide-gray-100">
-                  <template x-for="team in currentData" :key="team.id">
-                    <div class="grid grid-cols-12 gap-2 px-4 py-3 items-center">
-                      <div class="col-span-1">
-                        <span class="font-score text-xl text-blue-600" x-text="team.rank"></span>
-                      </div>
-                      <div class="col-span-5 flex items-center">
-                        <img
-                          x-show="team.logo_url"
-                          :src="team.logo_url"
-                          alt="Logo"
-                          class="h-8 w-8 rounded-full object-cover mr-2 border border-gray-200"
-                        >
-                        <span x-text="team.name"></span>
-                      </div>
-                      <div class="col-span-3 text-center font-medium"
-                           x-text="team.votes.toLocaleString('id-ID')"></div>
-                      <div class="col-span-3 text-right">
-                        <span class="text-xs"
-                              :class="team.trend === 'up' ? 'text-green-500'
-                                : team.trend === 'down' ? 'text-red-500'
-                                : 'text-gray-400'">
-                          <template x-if="team.trend === 'up'">↗️</template>
-                          <template x-if="team.trend === 'down'">↘️</template>
-                          <template x-if="team.trend === 'same'">—</template>
-                        </span>
+              <!-- PODIUM (DESKTOP) -->
+              <div class="hidden lg:flex items-end justify-center gap-4 mb-12">
+                <!-- RANK 2 -->
+                <template x-if="currentData[1]">
+                  <div class="w-52">
+                    <div class="bg-white rounded-2xl shadow-lg border overflow-hidden">
+                      <div class="h-2 bg-slate-400"></div>
+                      <div class="p-5 text-center">
+                        <div class="text-4xl">🥈</div>
+                        <div class="mt-3">
+                          <img
+                            x-show="currentData[1].logo_url"
+                            :src="currentData[1].logo_url"
+                            class="w-20 h-20 rounded-full object-cover mx-auto border-4 border-slate-100">
+                        </div>
+                        <h2 class="mt-4 text-lg font-black" x-text="currentData[1].name"></h2>
+                        <p class="text-slate-500 mt-1 text-sm">Peringkat #2</p>
+                        <h3 class="mt-4 text-3xl font-black text-slate-900" x-text="currentData[1].votes.toLocaleString('id-ID')"></h3>
+                        <p class="text-slate-500 text-sm">Vote</p>
                       </div>
                     </div>
-                  </template>
-                </div>
+                    <div class="bg-slate-300 rounded-t-2xl h-20"></div>
+                  </div>
+                </template>
+
+                <!-- RANK 1 -->
+                <template x-if="currentData[0]">
+                  <div class="w-60 -mt-8">
+                    <div class="bg-gradient-to-b from-blue-600 to-slate-900 rounded-2xl shadow-2xl text-white overflow-hidden">
+                      <div class="p-7 text-center">
+                        <div class="text-5xl">👑</div>
+                        <div class="mt-3">
+                          <img
+                            x-show="currentData[0].logo_url"
+                            :src="currentData[0].logo_url"
+                            class="w-24 h-24 rounded-full object-cover mx-auto border-4 border-white">
+                        </div>
+                        <h2 class="mt-4 text-xl font-black" x-text="currentData[0].name"></h2>
+                        <div class="mt-2 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm">
+                          🥇 Champion
+                        </div>
+                        <h3 class="mt-6 text-4xl font-black" x-text="currentData[0].votes.toLocaleString('id-ID')"></h3>
+                        <p class="opacity-80 text-sm">Total Vote</p>
+                        <div class="mt-6">
+                          <a
+                            :href="currentData[0] ? `/events/${event.id}/vote/${currentData[0].id}` : '#'"
+                            class="inline-flex px-5 py-2 rounded-lg bg-white text-slate-900 font-semibold hover:bg-slate-100 text-sm">
+                            Vote Tim
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="bg-blue-700 rounded-t-2xl h-28"></div>
+                  </div>
+                </template>
+
+                <!-- RANK 3 -->
+                <template x-if="currentData[2]">
+                  <div class="w-52">
+                    <div class="bg-white rounded-2xl shadow-lg border overflow-hidden">
+                      <div class="h-2 bg-orange-500"></div>
+                      <div class="p-5 text-center">
+                        <div class="text-4xl">🥉</div>
+                        <div class="mt-3">
+                          <img
+                            x-show="currentData[2].logo_url"
+                            :src="currentData[2].logo_url"
+                            class="w-20 h-20 rounded-full object-cover mx-auto border-4 border-slate-100">
+                        </div>
+                        <h2 class="mt-4 text-lg font-black" x-text="currentData[2].name"></h2>
+                        <p class="text-slate-500 mt-1 text-sm">Peringkat #3</p>
+                        <h3 class="mt-4 text-3xl font-black text-slate-900" x-text="currentData[2].votes.toLocaleString('id-ID')"></h3>
+                        <p class="text-slate-500 text-sm">Vote</p>
+                      </div>
+                    </div>
+                    <div class="bg-orange-400 rounded-t-2xl h-16"></div>
+                  </div>
+                </template>
+              </div>
+
+              <!-- MOBILE TOP 3 -->
+              <div class="lg:hidden space-y-5 mb-10">
+                <template x-for="(team, index) in podiumData" :key="team.id">
+                  <div class="bg-white rounded-3xl shadow-sm border p-6">
+                    <div class="flex gap-5 items-center">
+                      <div class="text-5xl" x-text="index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉'"></div>
+                      <img
+                        x-show="team.logo_url"
+                        :src="team.logo_url"
+                        class="w-20 h-20 rounded-full object-cover">
+                      <div class="flex-1">
+                        <h2 class="font-bold text-xl" x-text="team.name"></h2>
+                        <p class="text-slate-500 mt-1">Rank #<span x-text="team.rank"></span></p>
+                        <h3 class="mt-3 text-3xl font-black" x-text="team.votes.toLocaleString('id-ID')"></h3>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </template>
+
+            <!-- RANKING CARDS -->
+            <template x-if="currentData.length > 3">
+              <div class="space-y-4">
+                <template x-for="team in rankingData" :key="team.id">
+                  <div class="bg-white rounded-2xl border shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden">
+                    <div class="flex flex-col lg:flex-row lg:items-center gap-4 p-4">
+                      <div class="text-2xl font-black text-slate-300 w-12 text-center" x-text="'#' + team.rank"></div>
+
+                      <img
+                        x-show="team.logo_url"
+                        :src="team.logo_url"
+                        class="w-16 h-16 rounded-full object-cover">
+
+                      <div class="flex-1">
+                        <div class="flex justify-between items-center gap-2">
+                          <h2 class="text-lg font-bold" x-text="team.name"></h2>
+                          <template x-if="team.trend === 'up'">
+                            <span class="text-xs rounded-full bg-emerald-50 px-2 py-1 text-emerald-700 whitespace-nowrap">
+                              ▲ Naik
+                            </span>
+                          </template>
+                          <template x-if="team.trend === 'down'">
+                            <span class="text-xs rounded-full bg-rose-50 px-2 py-1 text-rose-700 whitespace-nowrap">
+                              ▼ Turun
+                            </span>
+                          </template>
+                          <template x-if="team.trend === 'same'">
+                            <span class="text-xs rounded-full bg-slate-100 px-2 py-1 text-slate-600 whitespace-nowrap">
+                              = Stabil
+                            </span>
+                          </template>
+                        </div>
+                        <div class="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div
+                            class="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all duration-700"
+                            :style="`width: ${Math.min(100, (team.votes / (currentData[0]?.votes || 1)) * 100)}%`">
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="text-right">
+                        <h2 class="text-2xl font-black" x-text="team.votes.toLocaleString('id-ID')"></h2>
+                        <p class="text-xs text-slate-500">Vote</p>
+                      </div>
+
+                      <template x-if="event.is_voting_open">
+                        <a
+                          :href="`/events/${event.id}/vote/${team.id}`"
+                          class="inline-flex px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition-colors text-xs whitespace-nowrap">
+                          Vote
+                        </a>
+                      </template>
+                    </div>
+                  </div>
+                </template>
               </div>
             </template>
           </div>
@@ -280,28 +397,145 @@
               </div>
             </template>
             <template x-if="currentData.length > 0">
-              <div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
-                <div class="grid grid-cols-12 gap-2 px-4 py-3 border-b border-gray-100 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  <div class="col-span-1">#</div>
-                  <div class="col-span-5">Nama</div>
-                  <div class="col-span-3 text-center">Donasi</div>
-                  <div class="col-span-3 text-right">Vote</div>
-                </div>
-                <div class="divide-y divide-gray-100">
-                  <template x-for="donor in currentData" :key="donor.id">
-                    <div class="grid grid-cols-12 gap-2 px-4 py-3 items-center">
-                      <div class="col-span-1 text-sm text-gray-500" x-text="donor.rank"></div>
-                      <div class="col-span-5">
-                        <p class="font-medium text-navy" x-text="donor.name"></p>
-                        <p x-show="donor.team_name" class="text-sm text-gray-400" x-text="donor.team_name"></p>
+              <!-- PODIUM (DESKTOP) -->
+              <div class="hidden lg:flex items-end justify-center gap-4 mb-12">
+                <!-- RANK 2 -->
+                <template x-if="currentData[1]">
+                  <div class="w-52">
+                    <div class="bg-white rounded-2xl shadow-lg border overflow-hidden">
+                      <div class="h-2 bg-slate-400"></div>
+                      <div class="p-5 text-center">
+                        <div class="text-4xl">🥈</div>
+                        <div class="mt-3">
+                          <div class="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center mx-auto border-4 border-slate-100 text-slate-400 text-2xl font-bold">
+                            <span x-text="currentData[1].name.charAt(0).toUpperCase()"></span>
+                          </div>
+                        </div>
+                        <h2 class="mt-4 text-lg font-black" x-text="currentData[1].name"></h2>
+                        <p x-show="currentData[1].team_name" class="text-slate-500 mt-1 text-sm" x-text="currentData[1].team_name"></p>
+                        <p class="text-slate-500 mt-1 text-sm">Peringkat #2</p>
+                        <h3 class="mt-4 text-3xl font-black text-slate-900" x-text="formatCurrency(currentData[1].amount)"></h3>
+                        <p class="text-slate-500 text-sm">Donasi</p>
+                        <p class="mt-2 text-xl font-black text-slate-900" x-text="currentData[1].votes.toLocaleString('id-ID')"></p>
+                        <p class="text-slate-500 text-sm">Vote</p>
                       </div>
-                      <div class="col-span-3 text-center font-medium text-blue-600"
-                           x-text="formatCurrency(donor.amount)"></div>
-                      <div class="col-span-3 text-right text-sm text-slate-600"
-                           x-text="donor.votes.toLocaleString('id-ID') + ' vote'"></div>
                     </div>
-                  </template>
-                </div>
+                    <div class="bg-slate-300 rounded-t-2xl h-20"></div>
+                  </div>
+                </template>
+
+                <!-- RANK 1 -->
+                <template x-if="currentData[0]">
+                  <div class="w-60 -mt-8">
+                    <div class="bg-gradient-to-b from-blue-600 to-slate-900 rounded-2xl shadow-2xl text-white overflow-hidden">
+                      <div class="p-7 text-center">
+                        <div class="text-5xl">👑</div>
+                        <div class="mt-3">
+                          <div class="w-24 h-24 rounded-full bg-white/10 flex items-center justify-center mx-auto border-4 border-white text-white text-3xl font-bold">
+                            <span x-text="currentData[0].name.charAt(0).toUpperCase()"></span>
+                          </div>
+                        </div>
+                        <h2 class="mt-4 text-xl font-black" x-text="currentData[0].name"></h2>
+                        <p x-show="currentData[0].team_name" class="opacity-80 mt-1 text-sm" x-text="currentData[0].team_name"></p>
+                        <div class="mt-2 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm">
+                          🥇 Champion
+                        </div>
+                        <h3 class="mt-6 text-4xl font-black" x-text="formatCurrency(currentData[0].amount)"></h3>
+                        <p class="opacity-80 text-sm">Total Donasi</p>
+                        <p class="mt-2 text-2xl font-black" x-text="currentData[0].votes.toLocaleString('id-ID')"></p>
+                        <p class="opacity-80 text-sm">Vote</p>
+                      </div>
+                    </div>
+                    <div class="bg-blue-700 rounded-t-2xl h-28"></div>
+                  </div>
+                </template>
+
+                <!-- RANK 3 -->
+                <template x-if="currentData[2]">
+                  <div class="w-52">
+                    <div class="bg-white rounded-2xl shadow-lg border overflow-hidden">
+                      <div class="h-2 bg-orange-500"></div>
+                      <div class="p-5 text-center">
+                        <div class="text-4xl">🥉</div>
+                        <div class="mt-3">
+                          <div class="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center mx-auto border-4 border-slate-100 text-slate-400 text-2xl font-bold">
+                            <span x-text="currentData[2].name.charAt(0).toUpperCase()"></span>
+                          </div>
+                        </div>
+                        <h2 class="mt-4 text-lg font-black" x-text="currentData[2].name"></h2>
+                        <p x-show="currentData[2].team_name" class="text-slate-500 mt-1 text-sm" x-text="currentData[2].team_name"></p>
+                        <p class="text-slate-500 mt-1 text-sm">Peringkat #3</p>
+                        <h3 class="mt-4 text-3xl font-black text-slate-900" x-text="formatCurrency(currentData[2].amount)"></h3>
+                        <p class="text-slate-500 text-sm">Donasi</p>
+                        <p class="mt-2 text-xl font-black text-slate-900" x-text="currentData[2].votes.toLocaleString('id-ID')"></p>
+                        <p class="text-slate-500 text-sm">Vote</p>
+                      </div>
+                    </div>
+                    <div class="bg-orange-400 rounded-t-2xl h-16"></div>
+                  </div>
+                </template>
+              </div>
+
+              <!-- MOBILE TOP 3 -->
+              <div class="lg:hidden space-y-5 mb-10">
+                <template x-for="(donor, index) in podiumData" :key="donor.id">
+                  <div class="bg-white rounded-3xl shadow-sm border p-6">
+                    <div class="flex gap-5 items-center">
+                      <div class="text-5xl" x-text="index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉'"></div>
+                      <div class="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center border-4 border-slate-100 text-slate-400 text-2xl font-bold">
+                        <span x-text="donor.name.charAt(0).toUpperCase()"></span>
+                      </div>
+                      <div class="flex-1">
+                        <h2 class="font-bold text-xl" x-text="donor.name"></h2>
+                        <p x-show="donor.team_name" class="text-slate-500 mt-1" x-text="donor.team_name"></p>
+                        <p class="text-slate-500 mt-1">Rank #<span x-text="donor.rank"></span></p>
+                        <h3 class="mt-3 text-3xl font-black" x-text="formatCurrency(donor.amount)"></h3>
+                        <p class="text-slate-500 text-sm">Donasi</p>
+                        <p class="mt-1 text-xl font-black" x-text="donor.votes.toLocaleString('id-ID')"></p>
+                        <p class="text-slate-500 text-sm">Vote</p>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </template>
+
+            <!-- RANKING CARDS -->
+            <template x-if="currentData.length > 3">
+              <div class="space-y-4">
+                <template x-for="donor in rankingData" :key="donor.id">
+                  <div class="bg-white rounded-2xl border shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden">
+                    <div class="flex flex-col lg:flex-row lg:items-center gap-4 p-4">
+                      <div class="text-2xl font-black text-slate-300 w-12 text-center" x-text="'#' + donor.rank"></div>
+
+                      <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 text-xl font-bold">
+                        <span x-text="donor.name.charAt(0).toUpperCase()"></span>
+                      </div>
+
+                      <div class="flex-1">
+                        <div class="flex justify-between items-center gap-2">
+                          <div>
+                            <h2 class="text-lg font-bold" x-text="donor.name"></h2>
+                            <p x-show="donor.team_name" class="text-sm text-gray-400" x-text="donor.team_name"></p>
+                          </div>
+                          <div class="text-right">
+                            <h2 class="text-2xl font-black" x-text="formatCurrency(donor.amount)"></h2>
+                            <p class="text-xs text-slate-500">Donasi</p>
+                          </div>
+                        </div>
+                        <div class="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div
+                            class="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all duration-700"
+                            :style="`width: ${Math.min(100, (donor.amount / (currentData[0]?.amount || 1)) * 100)}%`">
+                          </div>
+                        </div>
+                        <div class="mt-2 text-right">
+                          <span class="text-sm text-slate-600" x-text="donor.votes.toLocaleString('id-ID') + ' vote'"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </template>
               </div>
             </template>
           </div>
@@ -309,12 +543,6 @@
 
       </div>
     </div>
-  </div>
-
-  <!-- No Event Fallback -->
-  <div x-show="!event" x-cloak class="max-w-6xl mx-auto px-4 sm:px-6 py-16 text-center text-gray-400">
-    <p class="font-display text-lg mb-2">Tidak ada event aktif</p>
-    <p class="text-sm">Pantau terus untuk event kompetisi berikutnya.</p>
   </div>
 
 </div>

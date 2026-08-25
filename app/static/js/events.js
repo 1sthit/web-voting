@@ -16,15 +16,27 @@ function eventsPage(event, allEvents) {
       const eventId = params.get('event_id');
       if (eventId) {
         const found = this.allEvents.find(e => e.id == eventId);
-        if (found) this.event = found;
+        if (found) {
+          this.event = found;
+        } else {
+          this.event = null;
+        }
+      } else {
+        this.event = null;
       }
 
       window.addEventListener('popstate', () => {
         const params = new URLSearchParams(window.location.search);
         const eventId = params.get('event_id');
-        const found = this.allEvents.find(e => e.id == eventId);
-        if (found) {
-          this.switchEvent(found, false);
+        if (eventId) {
+          const found = this.allEvents.find(e => e.id == eventId);
+          if (found) {
+            this.switchEvent(found, false);
+          } else {
+            this.event = null;
+          }
+        } else {
+          this.event = null;
         }
       });
 
@@ -95,12 +107,12 @@ function eventsPage(event, allEvents) {
            this[dataMap[tabName]] = [];
          }
          this.loadedTabs[tabName] = true;
-      } catch(e) {
-        this.error[tabName] = 'Gagal memuat data';
-        console.error(`Failed to load ${tabName}:`, e);
-      } finally {
-        this.loading[tabName] = false;
-      }
+       } catch(e) {
+         this.error[tabName] = 'Gagal memuat data';
+         console.error(`Failed to load ${tabName}:`, e);
+       } finally {
+         this.loading[tabName] = false;
+       }
     },
 
     get currentData() {
@@ -109,6 +121,14 @@ function eventsPage(event, allEvents) {
         leaderboard: this.dataLeaderboard,
         donatur: this.dataDonatur
       }[this.tab];
+    },
+
+    get podiumData() {
+      return (this.currentData || []).slice(0, 3);
+    },
+
+    get rankingData() {
+      return (this.currentData || []).slice(3);
     },
 
     activeClass(tabName) {

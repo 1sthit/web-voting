@@ -26,6 +26,7 @@ async def build_leaderboard(
         trend = await _get_trend(session, event_id, team.id)
         entries.append(
             {
+                "id": team.id,
                 "rank": rank,
                 "team_id": team.id,
                 "name": team.name,
