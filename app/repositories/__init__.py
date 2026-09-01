@@ -8,6 +8,5 @@ from app.repositories import (  # noqa: F401
     team as team_repo,
     user as user_repo,
     vote_log as vote_log_repo,
-    vote_package as vote_package_repo,
     webhook_log as webhook_log_repo,
 )

@@ -85,6 +85,26 @@
           </div>
         </div>
 
+        <!-- PAYMENT BREAKDOWN -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-xl shadow-sm">
+            <p class="text-sm text-gray-500">Pending</p>
+            <h2 class="text-2xl font-bold mt-1 text-amber-600" id="stat-pending">0</h2>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm">
+            <p class="text-sm text-gray-500">Failed</p>
+            <h2 class="text-2xl font-bold mt-1 text-red-600" id="stat-failed">0</h2>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm">
+            <p class="text-sm text-gray-500">Expired</p>
+            <h2 class="text-2xl font-bold mt-1 text-gray-500" id="stat-expired">0</h2>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm">
+            <p class="text-sm text-gray-500">Canceled</p>
+            <h2 class="text-2xl font-bold mt-1 text-gray-500" id="stat-canceled">0</h2>
+          </div>
+        </div>
+
         <!-- EXPORT ACTIONS -->
         <div class="flex flex-wrap gap-3">
           <a id="export-results" href="#" target="_blank"
@@ -199,15 +219,24 @@
 
       // Update event summary
       const eventName = stats.data?.event_name || '';
-      document.getElementById('event-name').textContent = eventName;
-      document.getElementById('event-status').textContent = 'Active';
-      document.getElementById('event-status').className = 'text-xs bg-green-100 text-green-600 px-3 py-1 rounded-full';
+      document.getElementById('event-name').textContent = eventName || ('Event ' + (stats.data?.current_event_id || ''));
+      const eventStatus = stats.data?.event_status || '';
+      document.getElementById('event-status').textContent = eventStatus || 'Active';
+      const statusClass = eventStatus === 'VOTING_OPEN' ? 'bg-green-100 text-green-600' :
+        eventStatus === 'VOTING_CLOSED' ? 'bg-amber-100 text-amber-600' :
+        eventStatus === 'DRAFT' ? 'bg-gray-100 text-gray-600' :
+        'bg-green-100 text-green-600';
+      document.getElementById('event-status').className = 'text-xs ' + statusClass + ' px-3 py-1 rounded-full';
 
       // Update stats
       document.getElementById('stat-votes').textContent = (stats.data?.votes || 0).toLocaleString('id-ID');
       document.getElementById('stat-teams').textContent = (stats.data?.teams || 0).toLocaleString('id-ID');
       document.getElementById('stat-success').textContent = (stats.data?.successful_payments || 0).toLocaleString('id-ID');
       document.getElementById('stat-amount').textContent = (stats.data?.total_amount || 0).toLocaleString('id-ID');
+      document.getElementById('stat-pending').textContent = (stats.data?.pending_payments || 0).toLocaleString('id-ID');
+      document.getElementById('stat-failed').textContent = (stats.data?.failed_payments || 0).toLocaleString('id-ID');
+      document.getElementById('stat-expired').textContent = (stats.data?.expired_payments || 0).toLocaleString('id-ID');
+      document.getElementById('stat-canceled').textContent = (stats.data?.canceled_payments || 0).toLocaleString('id-ID');
 
       // Update export links
       const eventId = stats.data?.current_event_id || '';

@@ -11,12 +11,10 @@ from app.core.database import get_db
 from app.enums.event_status import EventStatus
 from app.repositories import event as event_repo
 from app.repositories import team as team_repo
-from app.repositories import vote_package as package_repo
 from app.routers.deps import AdminUserJwt, DbSession
 from app.schemas.common import ok
 from app.schemas.event import EventCreate, EventOut, EventUpdate
 from app.schemas.team import TeamCreate, TeamOut, TeamUpdate, TeamWithVotes
-from app.schemas.vote import VotePackageOut
 from app.services import event_service
 from app.services import cache
 
@@ -63,13 +61,6 @@ async def list_teams(event_id: str, session: AsyncSession = Depends(get_db)):
         data.update({"votes": votes, "rank": rank})
         result.append(data)
     return ok(result)
-
-
-@router.get("/events/{event_id}/vote-packages")
-async def list_vote_packages(event_id: str, session: AsyncSession = Depends(get_db)):
-    await event_service.get_event_or_404(session, event_id)
-    packages = await package_repo.list_packages(session, event_id)
-    return ok([VotePackageOut.model_validate(p).model_dump() for p in packages])
 
 
 @router.get("/events/{event_id}/donors")

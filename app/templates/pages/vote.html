@@ -26,7 +26,7 @@
 
       <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 
-        <a href="/leaderboard"
+        <a href="/events"
           class="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white transition">
           ← Leaderboard
         </a>
@@ -457,6 +457,103 @@
 
   </div>
 
+   <!-- MOCK PAYMENT SIMULATOR -->
+   <div
+    x-show="showMockSimulator"
+    x-cloak
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+
+     <div
+       @click.outside="showMockSimulator = false"
+       class="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-xl">
+
+       <div class="p-8 text-center">
+
+         <div class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-blue-100">
+           <svg
+             class="h-10 w-10 text-blue-600"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             viewBox="0 0 24 24">
+             <path
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               d="M12 12c2.761 0 5-2.239 5-5S14.761 2 12 2 7 7s2.239 5 5 5zm0 2c-4.418 0-8 2.239-8 5v1h16v-1c0-2.761-3.582-5-8-5z"
+             />
+           </svg>
+         </div>
+
+         <h2 class="text-xl font-bold text-slate-800">Simulasi Pembayaran</h2>
+         <p class="mt-2 text-sm text-slate-500">
+           Mode uji coba: pilih hasil pembayaran yang ingin disimulasikan.
+         </p>
+
+         <div class="my-6 space-y-3 text-left">
+
+           <div class="flex justify-between text-slate-500">
+             <span>Transaction ID</span>
+             <span class="font-mono text-slate-800" x-text="payment?.id || '-'"></span>
+           </div>
+
+           <div class="flex justify-between text-slate-500">
+             <span>Tim</span>
+             <span class="font-semibold text-slate-800" x-text="team?.name"></span>
+           </div>
+
+           <div class="flex justify-between text-slate-500">
+             <span>Jumlah Vote</span>
+             <span class="font-semibold text-slate-800" x-text="payment?.votes || qty"></span>
+           </div>
+
+           <div class="flex justify-between text-slate-500">
+             <span>Total</span>
+             <span class="font-semibold text-slate-800" x-text="formatCurrency(totalPrice)"></span>
+           </div>
+
+           <div class="flex justify-between text-slate-500">
+             <span>Status</span>
+             <span class="font-semibold"
+               x-text="(payment?.status || 'PENDING').toUpperCase()">
+             </span>
+           </div>
+
+         </div>
+
+         <div class="mt-6 grid gap-3">
+
+           <button
+             @click="simulate('success')"
+             class="h-12 w-full rounded-2xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700">
+             Simulasikan Berhasil
+           </button>
+
+           <button
+             @click="simulate('failed')"
+             class="h-12 w-full rounded-2xl bg-rose-600 py-3 text-sm font-semibold text-white transition hover:bg-rose-700">
+             Simulasikan Gagal
+           </button>
+
+           <button
+             @click="simulate('pending')"
+             class="h-12 w-full rounded-2xl bg-amber-500 py-3 text-sm font-semibold text-white transition hover:bg-amber-600">
+             Biarkan Pending
+           </button>
+
+           <button
+             @click="showMockSimulator = false"
+             class="h-12 w-full rounded-2xl border border-slate-300 bg-white py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+             Batal
+           </button>
+
+         </div>
+
+       </div>
+
+     </div>
+
+   </div>
+
   <!-- SUCCESS MODAL -->
   <div
     x-show="showSuccessModal"
@@ -507,7 +604,7 @@
 
         <div class="grid gap-3 mt-8">
           <a
-            href="/leaderboard"
+            href="/events"
             class="inline-flex h-12 items-center justify-center rounded-2xl bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-700">
             Lihat Leaderboard
           </a>

@@ -1,9 +1,9 @@
 """
 Payment & vote engine business logic (service layer).
 
-Rules enforced here (CLAUDE.md):
-- votes are ALWAYS derived from vote_packages table, never from amount
-- vote_snapshot is stored per payment so future package changes never
+Rules enforced here:
+- votes are derived from qty * price_per_vote for new payments
+- vote_snapshot is stored per payment so future price changes never
   alter past transactions
 - a vote is inserted ONLY after the payment reaches SUCCESS
 - payments are never hard-deleted
@@ -27,7 +27,7 @@ from app.repositories import team as team_repo
 from app.repositories import vote_log as vote_log_repo
 from app.repositories import webhook_log as webhook_log_repo
 from app.schemas.payment import PaymentCreate, PaymentOut
-from app.services import event_service
+from app.services import cache, event_service
 from app.services.midtrans_service import create_transaction as midtrans_create_transaction
 from app.services.midtrans_service import verify_signature as midtrans_verify_signature
 from app.services.vote_service import process_successful_payment
@@ -88,20 +88,7 @@ async def create_payment(
     package_label = f"{payload.qty} vote"
     unit_price = event.price_per_vote
     bonus_votes = 0
-
-    if payload.package_id:
-        from app.models.vote_package import VotePackage
-        pkg = await session.get(VotePackage, payload.package_id)
-        if pkg and not pkg.deleted_at and pkg.is_active:
-            package_code = pkg.code
-            package_label = pkg.label
-            unit_price = pkg.unit_price or pkg.price
-            bonus_votes = pkg.bonus_votes
-            qty = 1
-        else:
-            raise PaymentError("Paket vote tidak valid")
-    else:
-        qty = payload.qty
+    qty = payload.qty
 
     amount = (unit_price or 0) * qty
     votes = (unit_price or event.price_per_vote) * qty + bonus_votes
@@ -114,6 +101,23 @@ async def create_payment(
         qty=qty,
         is_anonymous=payload.is_anonymous,
     )
+
+    # Bersihkan PENDING yang sudah kedaluwarsa untuk phone+event yang sama.
+    await payment_repo.expire_old_pendings_by_phone_and_event(
+        session, event.id, payload.supporter_phone
+    )
+
+    # Cek PENDING aktif dengan pessimistic lock untuk mencegah race condition
+    # pada kasus user klik checkout berkali-kali.
+    existing = await payment_repo.get_active_pending_by_phone_and_event_for_update(
+        session, event.id, payload.supporter_phone
+    )
+    if existing:
+        raise PaymentError(
+            "Anda masih memiliki invoice pembayaran yang belum selesai "
+            "untuk event ini. Silakan selesaikan pembayaran atau tunggu "
+            "invoice tersebut kedaluwarsa."
+        )
 
     payment = Payment(
         id=new_id("pay"),
@@ -192,6 +196,7 @@ def to_payment_out(payment: Payment, team: Team) -> PaymentOut:
         supporter_email=payment.supporter_email,
         supporter_phone=payment.supporter_phone,
         is_anonymous=payment.is_anonymous,
+        is_mock=is_mock,
     )
 
 
@@ -254,3 +259,55 @@ async def process_webhook(session: AsyncSession, payload: dict) -> tuple[Payment
         await session.flush()
 
     return payment, False
+
+
+async def simulate_payment_status(
+    session: AsyncSession, payment_id: str, action: str
+) -> Payment:
+    """Simulate a Midtrans payment outcome for mock mode (no Midtrans call).
+
+    Only meant to be used when ``settings.MIDTRANS_SERVER_KEY`` is empty (the
+    same condition that gates the mock QRIS fallback in ``create_payment``).
+
+    Reuses the *exact* idempotency guard from ``process_webhook``: an already
+    SUCCESS payment is returned untouched so votes are never double-processed.
+    After a SUCCESS simulation the full vote / leaderboard / cache / SSE
+    sequence is run, mirroring the webhook router so leaderboard behaviour is
+    identical whether the outcome came from Midtrans or the mock simulator.
+    """
+    payment = await payment_repo.get_payment(session, payment_id)
+    if not payment:
+        raise PaymentError("Invoice tidak ditemukan")
+
+    # Idempotency guard — identical to process_webhook (line ~230).
+    if payment.status == PaymentStatus.SUCCESS:
+        return payment
+
+    action_to_status = {
+        "success": PaymentStatus.SUCCESS,
+        "failed": PaymentStatus.FAILED,
+        "pending": PaymentStatus.PENDING,
+    }
+    status = action_to_status.get(action)
+    if status is None:
+        raise PaymentError("Action simulasi tidak valid (success|failed|pending)")
+
+    # Failed/pending transitions only make sense from a PENDING invoice.
+    if status != PaymentStatus.SUCCESS and payment.status != PaymentStatus.PENDING:
+        raise PaymentError(
+            f"Tidak dapat mensimulasikan dari status {payment.status.value}"
+        )
+
+    await payment_repo.mark_status(session, payment, status)
+
+    if status == PaymentStatus.SUCCESS:
+        await process_successful_payment(session, payment)
+        await session.flush()
+
+        # Mirror the webhook router's cache + SSE broadcast sequence.
+        event = await event_service.get_event_or_404(session, payment.event_id)
+        fresh = await event_service.build_leaderboard(session, event.id)
+        await cache.set_cached_leaderboard(event.id, fresh)
+        await cache.publish({"type": "leaderboard", "event_id": payment.event_id})
+
+    return payment

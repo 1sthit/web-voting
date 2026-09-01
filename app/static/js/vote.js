@@ -18,6 +18,7 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl) {
 
     showQrModal: false,
     showSuccessModal: false,
+    showMockSimulator: false,
 
     pollInterval: null,
 
@@ -99,6 +100,11 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl) {
     nextStep() {
       this.error = '';
 
+      if (!this.voter.name) {
+        this.error = 'Nama wajib diisi';
+        return;
+      }
+
       if (this.phoneError || !this.voter.phone) {
         this.error = this.phoneError || 'Nomor wajib diisi';
         return;
@@ -146,11 +152,18 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl) {
         // 🔥 SIMPAN PAYMENT
         this.payment = data.data;
 
-        // 🔥 BUKA QR MODAL
-        this.showQrModal = true;
+        // 🔥 BUKA QR / MOCK SIMULATOR MODAL
+        // Mock mode is signalled by an explicit is_mock flag (qr_string starts
+        // with WVC2026 when MIDTRANS_SERVER_KEY is empty). Using the flag avoids
+        // sniffing the payment provider from the QR string contents.
+        if (this.payment.is_mock) {
+          this.showMockSimulator = true;
+        } else {
+          this.showQrModal = true;
+        }
 
-        // polling status
-        this.startPolling();
+         // polling status
+         this.startPolling();
       } catch (e) {
         this.error = e.message;
       } finally {
@@ -162,6 +175,10 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl) {
     // POLLING
     // =========================
     startPolling() {
+      if (this.pollInterval) {
+        clearInterval(this.pollInterval);
+      }
+
       this.pollInterval = setInterval(async () => {
         try {
           const res = await fetch(`${this.paymentStatusUrl}/${this.payment.id}/status`);
@@ -171,14 +188,57 @@ function votePage(team, event, createPaymentUrl, paymentStatusUrl) {
             clearInterval(this.pollInterval);
 
             this.showQrModal = false;
+            this.showMockSimulator = false;
             this.showSuccessModal = true;
 
             this.payment = data.data;
+          } else if (data.data.status === 'FAILED') {
+            clearInterval(this.pollInterval);
+
+            this.showQrModal = false;
+            this.showMockSimulator = false;
+            this.showSuccessModal = false;
+            this.error = 'Pembayaran gagal. Silakan kembali dan coba lagi.';
+          } else if (data.data.status === 'EXPIRED' || data.data.status === 'CANCELED') {
+            clearInterval(this.pollInterval);
+
+            this.showQrModal = false;
+            this.showMockSimulator = false;
+            this.showSuccessModal = false;
+            this.error = 'Invoice telah kedaluwarsa. Silakan kembali dan coba lagi.';
           }
         } catch (e) {
           console.log('Polling error');
         }
-      }, 3000);
+      }, 5000);
+    },
+
+    // =========================
+    // MOCK SIMULATOR
+    // =========================
+    async simulate(action) {
+      this.error = '';
+      try {
+        const res = await fetch(`${this.paymentStatusUrl}/mock/${this.payment.id}/simulate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Gagal');
+
+        this.payment = data.data;
+
+        // Tutup simulator untuk status terminal; biarkan polling mendeteksi
+        // SUCCESS/FAILED dan menampilkan modal/error yang sesuai.
+        // Untuk PENDING, pertahankan simulator agar bisa disimulasikan lagi.
+        if (this.payment.status !== 'PENDING') {
+          this.showMockSimulator = false;
+        }
+      } catch (e) {
+        this.error = e.message;
+      }
     },
 
     // =========================

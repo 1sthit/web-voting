@@ -45,6 +45,8 @@ async def dashboard(
     total_votes = await vote_log_repo.get_total_votes(session, event_id=target_id)
     users = await user_repo.list_users(session)
 
+    target_event = await event_repo.get_event(session, target_id) if target_id else None
+
     return ok(
         {
             "events": len(events),
@@ -55,6 +57,12 @@ async def dashboard(
             "votes": total_votes,
             "users": len(users),
             "current_event_id": target_id,
+            "event_name": target_event.name if target_event else None,
+            "event_status": target_event.status.value if target_event else None,
+            "pending_payments": sum(1 for p in payments if p.status == PaymentStatus.PENDING),
+            "failed_payments": sum(1 for p in payments if p.status == PaymentStatus.FAILED),
+            "expired_payments": sum(1 for p in payments if p.status == PaymentStatus.EXPIRED),
+            "canceled_payments": sum(1 for p in payments if p.status == PaymentStatus.CANCELED),
         }
     )
 
@@ -70,9 +78,12 @@ async def list_payments(
     result = []
     for payment in payments:
         team = await team_repo.get_team(session, payment.team_id)
+        event = await event_repo.get_event(session, payment.event_id)
         result.append(
             {
                 "id": payment.id,
+                "event_id": payment.event_id,
+                "event_name": event.name if event else payment.event_id,
                 "team_name": team.name if team else payment.team_id,
                 "package": f"{payment.package_label} x{payment.qty}",
                 "amount": payment.amount,
@@ -83,6 +94,8 @@ async def list_payments(
                 "supporter_phone": payment.supporter_phone,
                 "is_anonymous": payment.is_anonymous,
                 "created_at": payment.created_at.isoformat(),
+                "paid_at": payment.paid_at.isoformat() if payment.paid_at else None,
+                "expires_at": payment.expires_at.isoformat() if payment.expires_at else None,
             }
         )
     return ok(result)
@@ -91,9 +104,22 @@ async def list_payments(
 @router.get("/audit-logs")
 async def list_audit_logs(
     action: str | None = Query(default=None),
+    entity_id: str | None = Query(default=None),
+    start_date: str | None = Query(default=None),
+    end_date: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     session: AsyncSession = Depends(get_db),
 ):
-    logs = await audit_repo.list_audit_logs(session, limit=200, action=action)
+    logs = await audit_repo.list_audit_logs(
+        session,
+        limit=limit,
+        offset=offset,
+        action=action,
+        entity_id=entity_id,
+        start_date=start_date,
+        end_date=end_date,
+    )
     return ok(
         [
             {
@@ -105,6 +131,7 @@ async def list_audit_logs(
                 "entity_id": log.entity_id,
                 "detail": log.detail,
                 "ip_address": log.ip_address,
+                "user_agent": log.user_agent,
                 "created_at": log.created_at.isoformat(),
             }
             for log in logs

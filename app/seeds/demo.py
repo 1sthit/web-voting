@@ -1,5 +1,5 @@
 """
-Seed: demo event, teams, vote packages, and system settings.
+Seed: demo event, teams, and system settings.
 Intended for development / staging only.
 """
 import logging
@@ -16,7 +16,6 @@ from app.models.event import Event
 from app.models.payment import Payment
 from app.models.system_settings import SystemSettings
 from app.models.team import Team
-from app.models.vote_package import VotePackage
 from app.utils import new_id
 
 logger = logging.getLogger(__name__)
@@ -42,12 +41,6 @@ DEMO_TEAMS = [
     ("Suara Kota", "SMA 5 Yogyakarta"),
     ("Langit Senandung", "SMA 2 Bantul"),
     ("Dawai Muda", "SMK 1 Sleman"),
-]
-
-DEMO_PACKAGES = [
-    {"code": "bronze", "label": "Bronze", "price": 10000, "votes": 1, "bonus_votes": 0, "unit_price": 10000, "sort_order": 0},
-    {"code": "silver", "label": "Silver", "price": 50000, "votes": 5, "bonus_votes": 0, "unit_price": 10000, "sort_order": 1},
-    {"code": "gold", "label": "Gold", "price": 100000, "votes": 12, "bonus_votes": 2, "unit_price": 8333, "sort_order": 2},
 ]
 
 SYSTEM_SETTINGS = [
@@ -99,22 +92,6 @@ async def seed_demo() -> None:
             )
             teams.append(team)
             session.add(team)
-
-        packages = []
-        for pkg in DEMO_PACKAGES:
-            package = VotePackage(
-                id=new_id("vp"),
-                event_id=event_id,
-                code=pkg["code"],
-                label=pkg["label"],
-                price=pkg["price"],
-                votes=pkg["votes"],
-                bonus_votes=pkg["bonus_votes"],
-                unit_price=pkg["unit_price"],
-                sort_order=pkg["sort_order"],
-            )
-            packages.append(package)
-            session.add(package)
 
         for setting in SYSTEM_SETTINGS:
             existing = await session.get(SystemSettings, setting["key"])

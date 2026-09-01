@@ -1,6 +1,7 @@
 """
 Audit log repository — append-only records of sensitive actions.
 """
+from datetime import datetime
 from typing import Optional, Sequence
 
 from sqlalchemy import select
@@ -39,9 +40,31 @@ async def create_audit_log(
     return log
 
 
-async def list_audit_logs(session: AsyncSession, limit: int = 100, action: Optional[str] = None) -> Sequence[AuditLog]:
-    stmt = select(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit)
+async def list_audit_logs(
+    session: AsyncSession,
+    limit: int = 50,
+    offset: int = 0,
+    action: Optional[str] = None,
+    entity_id: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+) -> Sequence[AuditLog]:
+    stmt = select(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit).offset(offset)
     if action:
         stmt = stmt.where(AuditLog.action == action)
+    if entity_id:
+        stmt = stmt.where(AuditLog.entity_id == entity_id)
+    if start_date:
+        try:
+            start_dt = datetime.fromisoformat(start_date)
+            stmt = stmt.where(AuditLog.created_at >= start_dt)
+        except ValueError:
+            pass
+    if end_date:
+        try:
+            end_dt = datetime.fromisoformat(end_date)
+            stmt = stmt.where(AuditLog.created_at <= end_dt)
+        except ValueError:
+            pass
     result = await session.execute(stmt)
     return result.scalars().all()

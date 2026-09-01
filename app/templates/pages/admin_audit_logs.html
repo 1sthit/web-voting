@@ -57,6 +57,9 @@
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <h2 class="text-lg font-semibold text-gray-800">Semua Audit Logs</h2>
             <div class="flex flex-wrap gap-2">
+              <input type="text" id="search-entity-id" placeholder="Cari Entity ID..." class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <input type="date" id="filter-start-date" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <input type="date" id="filter-end-date" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
               <select id="filter-action" onchange="loadAuditLogs()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                 <option value="">Semua Action</option>
                 <option value="event.create">Event Create</option>
@@ -68,6 +71,7 @@
                 <option value="payment.create">Payment Create</option>
                 <option value="admin.login">Admin Login</option>
               </select>
+              <button onclick="loadAuditLogs()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium">Search</button>
             </div>
           </div>
         </div>
@@ -151,8 +155,15 @@
 
     try {
       const action = document.getElementById('filter-action').value;
-      let url = '/admin/audit-logs';
-      if (action) url += '?action=' + encodeURIComponent(action);
+      const entityId = document.getElementById('search-entity-id').value.trim();
+      const startDate = document.getElementById('filter-start-date').value;
+      const endDate = document.getElementById('filter-end-date').value;
+
+      let url = '/admin/audit-logs?limit=50&offset=0';
+      if (action) url += '&action=' + encodeURIComponent(action);
+      if (entityId) url += '&entity_id=' + encodeURIComponent(entityId);
+      if (startDate) url += '&start_date=' + encodeURIComponent(startDate);
+      if (endDate) url += '&end_date=' + encodeURIComponent(endDate);
 
       const data = await api(url);
       if (!data || !data.success) {
@@ -168,11 +179,14 @@
         container.innerHTML = logs.map(function(log) {
           const time = log.created_at ? new Date(log.created_at).toLocaleString('id-ID') : '';
           const actor = log.actor_name || (log.actor_type ? log.actor_type.toLowerCase() : 'system');
+          const detailStr = log.detail ? JSON.stringify(log.detail) : '';
           return '<div class="flex items-start gap-4 pb-4 border-b last:border-0 last:pb-0">' +
             '<div class="w-2 h-2 mt-2 rounded-full bg-blue-500 flex-shrink-0"></div>' +
             '<div class="flex-1 min-w-0">' +
               '<p class="text-sm text-gray-800">' + actor + ' ' + getActionLabel(log.action) + '</p>' +
               (log.entity_type ? '<p class="text-xs text-gray-500 mt-1">Entity: ' + log.entity_type + (log.entity_id ? ' (' + log.entity_id + ')' : '') + '</p>' : '') +
+              (detailStr ? '<p class="text-xs text-gray-400 mt-1">' + detailStr + '</p>' : '') +
+              (log.ip_address ? '<p class="text-xs text-gray-400 mt-1">IP: ' + log.ip_address + '</p>' : '') +
               '<p class="text-xs text-gray-400 mt-1">' + time + '</p>' +
             '</div>' +
           '</div>';

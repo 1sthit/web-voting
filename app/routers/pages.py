@@ -237,6 +237,19 @@ async def admin_audit_logs(request: Request, session: AsyncSession = Depends(get
     )
 
 
+@router.get("/admin/leaderboard")
+async def admin_leaderboard(request: Request, session: AsyncSession = Depends(get_db)):
+    event = await _get_event_by_id_or_active(session)
+    entries = []
+    if event:
+        entries = (await event_service.build_leaderboard(session, event.id))["entries"]
+    return templates.TemplateResponse(
+        request,
+        "pages/admin_leaderboard.html",
+        {"event": _event_dict(event) if event else None, "leaderboard": entries},
+    )
+
+
 @router.get("/admin/settings")
 async def admin_settings(request: Request, session: AsyncSession = Depends(get_db)):
     return templates.TemplateResponse(

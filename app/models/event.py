@@ -40,9 +40,6 @@ class Event(TimestampMixin, SoftDeleteMixin, UUIDMixin, Base):
     teams: Mapped[list["Team"]] = relationship(  # noqa: F821
         back_populates="event", cascade="all, delete-orphan"
     )
-    vote_packages: Mapped[list["VotePackage"]] = relationship(  # noqa: F821
-        back_populates="event", cascade="all, delete-orphan"
-    )
 
     def _is_within_voting_window(self, now: datetime) -> bool:
         if self.opens_at and now < self.opens_at:

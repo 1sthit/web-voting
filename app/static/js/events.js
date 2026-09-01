@@ -6,6 +6,8 @@ function eventsPage(event, allEvents) {
     dataPeserta: [],
     dataLeaderboard: [],
     dataDonatur: [],
+    participantPage: 1,
+    participantsPerPage: 12,
     loadedTabs: {},
     loading: { peserta: false, leaderboard: false, donatur: false },
     error: { peserta: null, leaderboard: null, donatur: null },
@@ -67,6 +69,7 @@ function eventsPage(event, allEvents) {
         this.dataLeaderboard = [];
         this.dataDonatur = [];
         this.error = { peserta: null, leaderboard: null, donatur: null };
+        this.participantPage = 1;
 
         this.fetchIfNeeded('peserta');
 
@@ -106,8 +109,20 @@ function eventsPage(event, allEvents) {
          } else {
            this[dataMap[tabName]] = [];
          }
-         this.loadedTabs[tabName] = true;
-       } catch(e) {
+          this.loadedTabs[tabName] = true;
+
+          if (tabName === 'peserta') {
+            const maxPage = Math.ceil(
+              (this.dataPeserta || []).length / this.participantsPerPage
+            );
+
+            if (maxPage === 0) {
+              this.participantPage = 1;
+            } else if (this.participantPage > maxPage) {
+              this.participantPage = maxPage;
+            }
+          }
+        } catch(e) {
          this.error[tabName] = 'Gagal memuat data';
          console.error(`Failed to load ${tabName}:`, e);
        } finally {
@@ -144,6 +159,56 @@ function eventsPage(event, allEvents) {
         currency: 'IDR',
         minimumFractionDigits: 0,
       }).format(amount || 0);
+    },
+
+    get paginatedParticipants() {
+      const start =
+          (this.participantPage - 1) * this.participantsPerPage;
+
+      return (this.dataPeserta || []).slice(
+          start,
+          start + this.participantsPerPage
+      );
+    },
+
+    get participantDisplayStart() {
+      if (!this.dataPeserta?.length) return 0;
+
+      return (this.participantPage - 1) * this.participantsPerPage + 1;
+    },
+
+    get participantDisplayEnd() {
+      return Math.min(
+          this.participantPage * this.participantsPerPage,
+          (this.dataPeserta || []).length
+      );
+    },
+
+    get participantTotalPages() {
+      return Math.ceil(
+          (this.dataPeserta || []).length / this.participantsPerPage
+      );
+    },
+
+    nextParticipantPage() {
+      if (this.participantPage < this.participantTotalPages) {
+        this.participantPage++;
+      }
+    },
+
+    prevParticipantPage() {
+      if (this.participantPage > 1) {
+        this.participantPage--;
+      }
+    },
+
+    goToParticipantPage(page) {
+      if (
+          page >= 1 &&
+          page <= this.participantTotalPages
+      ) {
+        this.participantPage = page;
+      }
     },
   };
 }

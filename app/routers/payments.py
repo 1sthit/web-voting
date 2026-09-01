@@ -13,12 +13,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.enums.payment_status import PaymentStatus
 from app.repositories import payment as payment_repo
 from app.repositories import team as team_repo
 from app.schemas.common import ok
-from app.schemas.payment import PaymentCreate
+from app.schemas.payment import PaymentCreate, PaymentSimulateRequest
 from app.services import cache, event_service, payment_service
 
 logger = logging.getLogger(__name__)
@@ -94,3 +95,32 @@ async def midtrans_webhook(request: Request, session: AsyncSession = Depends(get
         await cache.publish({"type": "leaderboard", "event_id": event.id})
 
     return ok({"order_id": payment.id, "status": payment.status.value}, "Webhook diterima")
+
+
+@router.post("/payments/mock/{payment_id}/simulate")
+async def mock_simulate_payment(
+    payment_id: str,
+    payload: PaymentSimulateRequest,
+    session: AsyncSession = Depends(get_db),
+):
+    """Simulate a Midtrans payment outcome (mock mode only).
+
+    Mirrors ``POST /payments/webhook`` but without any Midtrans call — it is
+    gated on ``settings.MIDTRANS_SERVER_KEY`` being empty (same condition that
+    produces the mock QRIS fallback in ``create_payment``). When the server
+    key is set the endpoint is intentionally hidden (404).
+    """
+    if settings.MIDTRANS_SERVER_KEY:
+        raise HTTPException(status_code=404, detail="Mock endpoint tidak tersedia")
+
+    try:
+        payment = await payment_service.simulate_payment_status(
+            session, payment_id, payload.action
+        )
+    except payment_service.PaymentError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    team = await team_repo.get_team(session, payment.team_id)
+    data = payment_service.to_payment_out(payment, team).model_dump()
+    await session.commit()
+    return ok(data, "Simulasi status pembayaran")

@@ -9,10 +9,13 @@ from app.enums.payment_gateway import PaymentGateway
 from app.enums.payment_status import PaymentStatus
 
 
+class PaymentSimulateRequest(BaseModel):
+    action: str = Field(min_length=1)
+
+
 class PaymentCreate(BaseModel):
     event_id: str = Field(min_length=1, max_length=40)
     team_id: str = Field(min_length=1, max_length=40)
-    package_id: Optional[str] = Field(default=None, min_length=1, max_length=40)
     qty: int = Field(ge=1)
     supporter_name: str = Field(min_length=1, max_length=100)
     supporter_email: Optional[str] = Field(default=None, max_length=255)
@@ -49,3 +52,4 @@ class PaymentOut(BaseModel):
     supporter_email: Optional[str] = None
     supporter_phone: str
     is_anonymous: bool = False
+    is_mock: bool = False

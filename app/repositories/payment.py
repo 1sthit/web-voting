@@ -2,10 +2,10 @@
 Payment repository — all DB queries for payments live here.
 Transaksi pembayaran tidak boleh di-hard delete (business rule).
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, Sequence
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.payment import Payment
@@ -78,3 +78,55 @@ async def mark_status(session: AsyncSession, payment: Payment, status: PaymentSt
     if status == PaymentStatus.SUCCESS:
         payment.paid_at = datetime.utcnow()
     await session.flush()
+
+
+async def get_active_pending_by_phone_and_event(
+    session: AsyncSession, event_id: str, phone: str
+) -> Optional[Payment]:
+    """Return PENDING terbaru yang masih aktif (expires_at > now)."""
+    stmt = (
+        select(Payment)
+        .where(Payment.event_id == event_id)
+        .where(Payment.supporter_phone == phone)
+        .where(Payment.status == PaymentStatus.PENDING)
+        .where(Payment.expires_at > datetime.now(timezone.utc))
+        .order_by(Payment.created_at.desc())
+        .limit(1)
+    )
+    result = await session.execute(stmt)
+    return result.scalar_one_or_none()
+
+
+async def get_active_pending_by_phone_and_event_for_update(
+    session: AsyncSession, event_id: str, phone: str
+) -> Optional[Payment]:
+    """Return PENDING terbaru yang masih aktif, dengan pessimistic lock."""
+    stmt = (
+        select(Payment)
+        .where(Payment.event_id == event_id)
+        .where(Payment.supporter_phone == phone)
+        .where(Payment.status == PaymentStatus.PENDING)
+        .where(Payment.expires_at > datetime.now(timezone.utc))
+        .order_by(Payment.created_at.desc())
+        .limit(1)
+        .with_for_update()
+    )
+    result = await session.execute(stmt)
+    return result.scalar_one_or_none()
+
+
+async def expire_old_pendings_by_phone_and_event(
+    session: AsyncSession, event_id: str, phone: str
+) -> int:
+    """Expire semua PENDING yang sudah kedaluwarsa untuk phone+event.
+    Return jumlah baris yang terupdate."""
+    stmt = (
+        update(Payment)
+        .where(Payment.event_id == event_id)
+        .where(Payment.supporter_phone == phone)
+        .where(Payment.status == PaymentStatus.PENDING)
+        .where(Payment.expires_at <= datetime.now(timezone.utc))
+        .values(status=PaymentStatus.EXPIRED)
+    )
+    result = await session.execute(stmt)
+    return result.rowcount

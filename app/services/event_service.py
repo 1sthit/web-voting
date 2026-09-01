@@ -13,7 +13,6 @@ from app.enums.event_status import EventStatus
 from app.models.team import Team
 from app.repositories import event as event_repo
 from app.repositories import team as team_repo
-from app.repositories import vote_package as package_repo
 from app.schemas.event import EventCreate, EventUpdate
 from app.schemas.team import TeamCreate, TeamUpdate
 from app.utils import new_id

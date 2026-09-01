@@ -57,6 +57,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <h2 class="text-lg font-semibold text-gray-800">Semua Transaksi</h2>
             <div class="flex flex-wrap gap-2">
+              <input type="text" id="search-query" placeholder="Cari invoice, nama, WA, team..." class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
               <select id="filter-status" onchange="loadTransactions()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                 <option value="">Semua Status</option>
                 <option value="SUCCESS">Success</option>
@@ -68,6 +69,7 @@
               <select id="filter-event" onchange="loadTransactions()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                 <option value="">Semua Event</option>
               </select>
+              <button onclick="loadTransactions()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium">Search</button>
             </div>
           </div>
         </div>
@@ -86,12 +88,14 @@
                   <th class="px-6 py-3 text-right">Vote</th>
                   <th class="px-6 py-3">Status</th>
                   <th class="px-6 py-3">Supporter</th>
+                  <th class="px-6 py-3">WA</th>
                   <th class="px-6 py-3">Waktu</th>
+                  <th class="px-6 py-3">Bayar/Expired</th>
                 </tr>
               </thead>
               <tbody id="transactions-body">
                 <tr>
-                  <td colspan="9" class="px-6 py-8 text-center text-gray-400 text-sm">Belum ada transaksi.</td>
+                  <td colspan="11" class="px-6 py-8 text-center text-gray-400 text-sm">Belum ada transaksi.</td>
                 </tr>
               </tbody>
             </table>
@@ -180,6 +184,7 @@
     try {
       const eventId = document.getElementById('filter-event').value;
       const status = document.getElementById('filter-status').value;
+      const query = (document.getElementById('search-query').value || '').trim().toLowerCase();
 
       let url = '/admin/payments';
       const params = [];
@@ -192,23 +197,45 @@
         throw new Error(data?.message || 'Gagal memuat transaksi');
       }
 
-      const payments = data.data || [];
+      let payments = data.data || [];
+      if (query) {
+        payments = payments.filter(function(p) {
+          return (p.id && p.id.toLowerCase().indexOf(query) !== -1) ||
+            (p.event_name && p.event_name.toLowerCase().indexOf(query) !== -1) ||
+            (p.team_name && p.team_name.toLowerCase().indexOf(query) !== -1) ||
+            (p.supporter_name && p.supporter_name.toLowerCase().indexOf(query) !== -1) ||
+            (p.supporter_phone && p.supporter_phone.toLowerCase().indexOf(query) !== -1);
+        });
+      }
+
       const tbody = document.getElementById('transactions-body');
 
       if (!payments.length) {
-        tbody.innerHTML = '<tr><td colspan="9" class="px-6 py-8 text-center text-gray-400 text-sm">Belum ada transaksi.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" class="px-6 py-8 text-center text-gray-400 text-sm">Belum ada transaksi.</td></tr>';
       } else {
         tbody.innerHTML = payments.map(function(p) {
+          var statusClass = p.status === 'SUCCESS' ? 'text-green-600' : p.status === 'PENDING' ? 'text-amber-600' : p.status === 'FAILED' ? 'text-red-600' : 'text-gray-500';
+          var statusLabel = p.status === 'SUCCESS' ? 'Success' : p.status === 'PENDING' ? 'Pending' : p.status === 'FAILED' ? 'Failed' : p.status === 'EXPIRED' ? 'Expired' : p.status === 'CANCELED' ? 'Canceled' : p.status;
+          var timeInfo = '';
+          if (p.status === 'SUCCESS' && p.paid_at) {
+            timeInfo = new Date(p.paid_at).toLocaleString('id-ID');
+          } else if ((p.status === 'EXPIRED' || p.status === 'CANCELED') && p.expires_at) {
+            timeInfo = 'Exp: ' + new Date(p.expires_at).toLocaleString('id-ID');
+          } else {
+            timeInfo = p.created_at ? new Date(p.created_at).toLocaleString('id-ID') : '';
+          }
           return '<tr class="border-b last:border-0 hover:bg-gray-50">' +
             '<td class="px-6 py-3 font-mono text-xs text-gray-500">' + (p.id || '') + '</td>' +
-            '<td class="px-6 py-3 text-gray-800">' + (p.event_id || '') + '</td>' +
+            '<td class="px-6 py-3 text-gray-800">' + (p.event_name || p.event_id || '') + '</td>' +
             '<td class="px-6 py-3 font-medium text-gray-800">' + (p.team_name || '') + '</td>' +
             '<td class="px-6 py-3 text-gray-500">' + (p.package || '') + '</td>' +
             '<td class="px-6 py-3 text-right font-medium text-gray-800">Rp ' + (p.amount || 0).toLocaleString('id-ID') + '</td>' +
             '<td class="px-6 py-3 text-right font-medium text-blue-600">' + (p.votes || 0) + '</td>' +
-            '<td class="px-6 py-3">' + getStatusBadge(p.status) + '</td>' +
+            '<td class="px-6 py-3 ' + statusClass + ' font-medium">' + statusLabel + '</td>' +
             '<td class="px-6 py-3 text-gray-500">' + (p.supporter_name || '') + '</td>' +
+            '<td class="px-6 py-3 text-gray-500">' + (p.supporter_phone || '') + '</td>' +
             '<td class="px-6 py-3 text-xs text-gray-400">' + (p.created_at ? new Date(p.created_at).toLocaleString('id-ID') : '') + '</td>' +
+            '<td class="px-6 py-3 text-xs text-gray-400">' + timeInfo + '</td>' +
           '</tr>';
         }).join('');
       }

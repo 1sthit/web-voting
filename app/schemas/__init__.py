@@ -4,7 +4,7 @@ from app.schemas.event import EventCreate, EventOut, EventUpdate
 from app.schemas.history import HistoryPaymentItem, HistoryLookupResponse
 from app.schemas.payment import PaymentCreate, PaymentOut
 from app.schemas.team import TeamCreate, TeamOut, TeamUpdate, TeamWithVotes
-from app.schemas.vote import LeaderboardEntry, LeaderboardOut, VotePackageOut
+from app.schemas.vote import LeaderboardEntry, LeaderboardOut
 
 __all__ = [
     "ApiResponse",
@@ -25,7 +25,6 @@ __all__ = [
     "TeamWithVotes",
     "LeaderboardEntry",
     "LeaderboardOut",
-    "VotePackageOut",
     "HistoryPaymentItem",
     "HistoryLookupResponse",
 ]
