@@ -8,10 +8,10 @@ Backend penuh sudah terhubung ke database. Alur inti **vote → pembayaran → l
 
 ### Halaman publik (SSR)
 
-- `/` — Landing page + preview top-3 papan peringkat live (SSE)
+- `/` — Landing page + preview top-3 Leaderboard live (SSE)
 - `/events` — Daftar tim pada event yang sedang berjalan
 - `/events/{event_id}/vote/{team_id}` — Pilih paket vote, buat invoice QRIS, polling status pembayaran
-- `/leaderboard` — Papan peringkat live via Server-Sent Events
+- `/leaderboard` — Leaderboard live via Server-Sent Events
 - `/admin/login` — Login admin (session cookie)
 - `/admin` — Dashboard panitia (statistik, transaksi, export)
 

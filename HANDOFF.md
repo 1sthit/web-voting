@@ -61,7 +61,7 @@ Arsitektur **MVC + Service Layer**: router → service → repository → databa
 | Landing | `pages/landing.html` | ✅ Terintegrasi DB | Hero + preview top-3 via `scoreboard()` SSE |
 | Daftar Event/Tim | `pages/events.html` | ✅ Terintegrasi DB | Grid kontestan dari database; rank/vote statis (server-rendered) |
 | Halaman Vote | `pages/vote.html` | ✅ Terintegrasi API | POST `/api/v1/payments`, polling status, modal sukses/gagal |
-| Papan Peringkat | `pages/leaderboard.html` | ✅ SSE realtime | `EventSource` ke `/api/v1/leaderboard/stream` |
+| Leaderboard | `pages/leaderboard.html` | ✅ SSE realtime | `EventSource` ke `/api/v1/leaderboard/stream` |
 | Voting Ditutup | `pages/voting_closed.html` | ✅ Selesai | Ditampilkan jika event bukan `voting_open` |
 | Admin Login | `pages/admin_login.html` | ✅ Terintegrasi API | POST `/api/v1/auth/login`, redirect ke `/admin` |
 | Admin Dashboard | `pages/admin_dashboard.html` | ✅ Terintegrasi API | Statistik, transaksi, export via `/api/v1/admin/*` |

@@ -24,7 +24,7 @@ DEMO_EVENT = {
     "name": "Kompetisi Band Antar Sekolah 2026",
     "slug": f"kompetisi-band-2026-{secrets.token_hex(3)}",
     "description": (
-        "Dukung band favoritmu dan bantu mereka naik ke puncak papan peringkat. "
+        "Dukung band favoritmu dan bantu mereka naik ke puncak Leaderboard. "
         "Setiap suara berasal dari pembayaran yang terverifikasi — transparan dan bisa diaudit."
     ),
     "status": EventStatus.VOTING_OPEN,
